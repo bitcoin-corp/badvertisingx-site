@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -17 150 150" width="768" height="768" role="img" aria-label="bWalletX">
+  <defs>
+    <linearGradient id="bwx-gold" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="105">
+      <stop offset="0" stop-color="#FFE58A"/>
+      <stop offset=".55" stop-color="#FFD24D"/>
+      <stop offset="1" stop-color="#C98F00"/>
+    </linearGradient>
+    <radialGradient id="bwx-glint-fill">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".45" stop-color="#FFF6D6" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#FFF6D6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g id="mark">
+    <path id="stem" fill="url(#bwx-gold)" d="M27 72V30L45 12V72Z"/>
+    <path id="bowl" fill="url(#bwx-gold)" fill-rule="evenodd" d="M60 39a33 33 0 1 0 0 66a33 33 0 1 0 0-66ZM60 57a15 15 0 1 0 0 30a15 15 0 1 0 0-30Z"/>
+    <g id="glint" opacity="0">
+      <circle cx="45" cy="12" r="5" fill="url(#bwx-glint-fill)"/>
+      <path fill="#FFFFFF" d="M45 4.5Q45.7 11.3 52.5 12Q45.7 12.7 45 19.5Q44.3 12.7 37.5 12Q44.3 11.3 45 4.5Z"/>
+    </g>
+  </g>
+</svg>

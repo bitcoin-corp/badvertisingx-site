@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Animated logo · bAdvertisingX</title>
+    <link rel="canonical" href="https://badvertisingx.com/samples/animated-logo" />
+    <meta name="description" content="Send b your logo and get it back moving: a clean SVG, a logo reveal, a seamless loop and a 16:9 ad cut. $99 fixed price, made by b." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://badvertisingx.com/samples/animated-logo" />
+    <meta property="og:site_name" content="bAdvertisingX" />
+    <meta property="og:title" content="Animated logo, made by b" />
+    <meta property="og:description" content="Your logo, redrawn as a clean SVG and brought to life: a reveal, a loop and an ad cut. $99." />
+    <meta property="og:image" content="https://badvertisingx.com/work/og-animated-logo-v1.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@bWalletX" />
+    <meta name="twitter:image" content="https://badvertisingx.com/work/og-animated-logo-v1.jpg" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap" />
+    <style>
+      /* Animated logo sample (8 Dec 2026): the bWalletX b, made with the pixel2motion skill. Same house look as the home page. */
+      :root {
+        --bg: #0b0a09; --bg2: #121110; --fg: #f3ecdc; --mute: #a39d90;
+        --line: rgba(243,236,220,.09); --line2: rgba(243,236,220,.16);
+        --gold: #f5b800; --gold-hi: #ffd24d; --x: #b44dff;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--bg); color: var(--fg); font: 400 17px/1.6 'IBM Plex Sans', system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+      a { color: inherit; }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px 72px; }
+      h1, h2, .brand { font-family: 'Space Grotesk', sans-serif; letter-spacing: -.035em; margin: 0; }
+      i.x { font-style: normal; color: var(--x); }
+      nav { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+      .brand { display: flex; align-items: center; gap: 3px; font-weight: 700; font-size: 1.3rem; text-decoration: none; }
+      .brand img { height: 1.2em; margin-right: 2px; }
+      .btn { display: inline-flex; align-items: center; padding: 12px 22px; border-radius: 999px; font: 600 .95rem 'Space Grotesk', sans-serif; text-decoration: none; background: linear-gradient(180deg, #ffd96a, #f5b800); color: #120f05; }
+      .eyebrow { font: 500 .78rem 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-hi); margin: 40px 0 14px; }
+      h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; }
+      .lede { color: var(--mute); max-width: 62ch; margin: 16px 0 0; }
+      .price { font: 700 1.2rem 'Space Grotesk', sans-serif; margin-top: 18px; }
+      .price span { color: var(--mute); font: 500 .85rem 'IBM Plex Mono', monospace; margin-left: 10px; }
+      section { border-top: 1px solid var(--line); padding-top: 28px; margin-top: 40px; }
+      h2 { font-size: 1.35rem; margin-bottom: 6px; }
+      .sub { color: var(--mute); margin: 0 0 18px; max-width: 70ch; font-size: .97rem; }
+      .board { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+      .board video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+      iframe { width: 100%; height: 860px; border: 0; border-radius: 14px; background: #0b0614; display: block; }
+      @media (max-width: 680px) { iframe { height: 720px; } }
+      .row { display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: start; }
+      @media (max-width: 680px) { .row { grid-template-columns: 1fr; } }
+      .tile { background: #000; border-radius: 12px; display: grid; place-items: center; padding: 14px; border: 1px solid var(--line); }
+      img { max-width: 100%; height: auto; display: block; }
+      .strip { overflow-x: auto; border-radius: 10px; background: #fff; }
+      .strip img { max-width: none; height: 150px; }
+      .strip.dark { background: #0b0614; margin-top: 4px; }
+      .strip.dark img { height: 110px; }
+      .links { margin: 14px 0 0; font: 500 .85rem 'IBM Plex Mono', monospace; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+      .links a { color: var(--gold-hi); text-decoration: none; }
+      .links a:hover { text-decoration: underline; }
+      ul.get { margin: 0; padding-left: 20px; color: var(--mute); }
+      ul.get li { margin: 4px 0; }
+      ul.get b { color: var(--fg); font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <a class="brand" href="/"><img src="/logo.svg" alt="b" />Advertising<i class="x">X</i></a>
+        <a class="btn" href="https://web.bwalletx.com/m/ask-b?ask=I%27d%20like%20an%20animated%20logo%20for%20my%20business.">Ask b for one</a>
+      </nav>
+
+      <p class="eyebrow">Sample · Animated logo</p>
+      <h1>Your logo, moving.</h1>
+      <p class="lede">Send b the logo you already have. b redraws it as a clean vector, then brings it to life: a reveal for your site and app, a loop that never jumps, and a 16:9 cut for ad slots. Here is our own logo, the bWalletX b, done the same way.</p>
+      <p class="price">$99 / &pound;79<span>~2 DAYS · WITH A NEW LOGO $199</span></p>
+
+      <section>
+        <h2>The ad cut</h2>
+        <p class="sub">A 4-second loop for screens and ad slots. The b springs up, the bowl rolls in, the wordmark follows and the X lights up, then it starts again cleanly.</p>
+        <div class="board">
+          <video autoplay muted loop playsinline preload="auto" poster="bwalletx-billboard-poster.jpg">
+            <source src="bwalletx-billboard-768x432.webm" type="video/webm" />
+            <source src="bwalletx-billboard-768x432.mp4" type="video/mp4" />
+          </video>
+        </div>
+        <p class="links">
+          <a href="bwalletx-billboard-768x432.mp4">MP4 · 406 KB</a>
+          <a href="bwalletx-billboard-768x432.webm">WebM · 365 KB</a>
+          <a href="billboard.html">Live HTML version</a>
+        </p>
+      </section>
+
+      <section>
+        <h2>The logo reveal</h2>
+        <p class="sub">Click the logo or press Replay. It's plain HTML and CSS, so it drops into any website or app, and the last frame is your static logo exactly.</p>
+        <iframe src="logo_motion.html" title="bWalletX b logo reveal" loading="lazy"></iframe>
+        <p class="links"><a href="logo.svg">logo.svg</a><a href="motion.css">motion.css</a></p>
+      </section>
+
+      <section>
+        <h2>From picture to vector</h2>
+        <div class="row">
+          <div class="tile"><img src="source/bwalletx-mark-512.png" alt="The source: the bWalletX gold b as a 512 px PNG" width="152" height="152" /></div>
+          <div>
+            <p class="sub">We started from a 512 px PNG. b fitted a clean SVG over it (one polygon and two circles, 99% overlap with the original), so the logo stays sharp at any size.</p>
+            <div class="strip"><img src="qa/overlay_progress_strip.png" alt="The fitted vector drawn over the source, from first try to final" /></div>
+          </div>
+        </div>
+        <p class="sub" style="margin-top:22px">Every frame is checked before you get it: nothing clipped, no jumps, and the end frame matches the logo.</p>
+        <div class="strip dark"><img src="qa/motion_strip.png" alt="15 frames of the reveal, from start to finish" loading="lazy" /></div>
+      </section>
+
+      <section>
+        <h2>What you get</h2>
+        <ul class="get">
+          <li><b>Clean SVG</b> of your logo, redrawn from whatever file you have.</li>
+          <li><b>Logo reveal</b> as HTML and CSS, ready for your site or app.</li>
+          <li><b>Seamless loop</b> and a <b>16:9 ad cut</b> as MP4 and WebM.</li>
+          <li>Two rounds of changes, paid half up front and half when you approve the final files.</li>
+        </ul>
+        <p style="margin-top:26px"><a class="btn" href="https://web.bwalletx.com/m/ask-b?ask=I%27d%20like%20an%20animated%20logo%20for%20my%20business.">Ask b for one</a></p>
+      </section>
+    </div>
+  </body>
+</html>
