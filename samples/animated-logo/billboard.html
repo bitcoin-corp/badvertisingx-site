@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bWalletX billboard loop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=block" rel="stylesheet">
+<style>
+  :root {
+    --ink: #07020f; --dusk: #2a0838; --hot: #ff2fa8; --cyan: #29e6ff; --violet: #7a1fd1;
+    --warm: #F4F1E8; --gold: #F5B800;
+  }
+  html, body { margin: 0; background: #000; }
+  body { display: grid; place-items: center; min-height: 100vh; }
+  .board {
+    position: relative; width: 768px; height: 432px; overflow: hidden; background: var(--ink);
+    font-family: "Space Grotesk", "Arial Black", Impact, sans-serif; container-type: size;
+  }
+  /* sky */
+  .sky { position: absolute; inset: 0;
+    background: linear-gradient(180deg, #05010c 0%, #1a0630 38%, #4a0b4f 60%, #b0186f 69.4%, #07020f 69.6%); }
+  .stars { position: absolute; inset: 0 0 31% 0; opacity: .7;
+    background-image: radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 48% 9%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 66% 26%, #ffd6f0 50%, transparent 51%), radial-gradient(1px 1px at 88% 14%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 30% 36%, #cfefff 50%, transparent 51%), radial-gradient(1px 1px at 79% 42%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 94% 33%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 57% 48%, #ffd6f0 50%, transparent 51%); }
+  /* striped vaporwave sun behind the mark */
+  .sun { position: absolute; left: 54px; top: 46px; width: 300px; height: 300px; border-radius: 50%;
+    background: linear-gradient(180deg, #ff6ad5 0%, #ff2fa8 45%, #7a1fd1 100%);
+    -webkit-mask: linear-gradient(#000 0 0) top/100% 160px no-repeat, repeating-linear-gradient(180deg, #000 0 16px, transparent 16px 22px) 0 160px/100% 140px no-repeat;
+            mask: linear-gradient(#000 0 0) top/100% 160px no-repeat, repeating-linear-gradient(180deg, #000 0 16px, transparent 16px 22px) 0 160px/100% 140px no-repeat;
+    filter: drop-shadow(0 0 28px rgba(255, 47, 168, .55)); animation: sun-breathe 4000ms ease-in-out infinite both; }
+  @keyframes sun-breathe { 0%, 100% { opacity: .92; } 50% { opacity: 1; } }
+  /* scrolling neon grid floor: one cell every 1000 ms = 4 cells a loop, seamless */
+  .floor { position: absolute; left: -50%; right: -50%; top: 300px; height: 140px; perspective: 220px; overflow: hidden; background: #0a0316; }
+  .grid { position: absolute; inset: -100% 0 0 0; transform-origin: 50% 100%; transform: rotateX(62deg);
+    background-image: linear-gradient(90deg, rgba(41,230,255,.95) 2px, transparent 2px), linear-gradient(0deg, rgba(255,47,168,.85) 2px, transparent 2px);
+    background-size: 48px 48px; background-position: 0 0; animation: grid-run 1000ms linear infinite both; }
+  @keyframes grid-run { from { background-position: 0 0; } to { background-position: 0 48px; } }
+  .floor::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,47,168,.35) 0%, rgba(10,3,22,.55) 18%, rgba(10,3,22,0) 60%); }
+  .horizon { position: absolute; left: 0; right: 0; top: 299px; height: 2px; background: #ff9be0; box-shadow: 0 0 12px 2px var(--hot); }
+  /* the mark */
+  #bb-mark { position: absolute; left: 18px; top: -2px; width: 372px; height: 372px;
+    transform-box: fill-box; transform-origin: 50% 81%; animation: bb-exit 4000ms linear infinite both; }
+  #bb-mark svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 14px rgba(255, 196, 0, .45)) drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
+  /* cheeky exit: crouch, then jump off the top of the board; invisible across the seam */
+  @keyframes bb-exit {
+    0%, 89% { opacity: 1; transform: translate(0, 0) scale(1, 1);
+              animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); /* --p2m-ease-coil */ }
+    91.5% { opacity: 1; transform: translate(0, 6px) scale(1.1, 0.86);
+             animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); /* launch */ }
+    95.5% { opacity: 1; transform: translate(0, -430px) scale(0.78, 1.35); }
+    95.6%, 100% { opacity: 0; transform: translate(0, -430px) scale(0.78, 1.35); }
+  }
+  /* type */
+  .copy { position: absolute; left: 372px; right: 26px; top: 92px; color: var(--warm); }
+  .word { font-weight: 700; font-size: 82px; line-height: 1; letter-spacing: -.035em; white-space: nowrap;
+    text-shadow: 0 0 18px rgba(255, 47, 168, .55), 0 3px 0 rgba(0,0,0,.4); }
+  .word span { display: inline-block; animation: bb-letter 4000ms linear infinite both; }
+  .word .x { color: var(--gold); text-shadow: 0 0 10px rgba(245,184,0,.9), 0 0 28px rgba(245,184,0,.6), 0 3px 0 rgba(0,0,0,.4);
+    animation-name: bb-x; transform-origin: 50% 60%; }
+  .sub { margin-top: 14px; font-weight: 500; font-size: 14.5px; letter-spacing: .12em; white-space: nowrap; color: #ffe9f6;
+    text-shadow: 0 0 10px rgba(41,230,255,.8); animation: bb-wipe 4000ms linear infinite both; }
+  .foot { display: inline-block; margin-top: 18px; padding: 7px 14px 6px; border: 2px solid var(--gold); border-radius: 999px;
+    font-weight: 700; font-size: 15px; letter-spacing: .16em; color: var(--gold); background: rgba(0,0,0,.55);
+    box-shadow: 0 0 14px rgba(245,184,0,.55), inset 0 0 10px rgba(245,184,0,.25); animation: bb-pill 4000ms linear infinite both; transform-origin: 0 50%; }
+  /* letter cascade, staggered by a negative-free per-letter delay folded into the same 4000 ms clock */
+  @keyframes bb-letter {
+    0%, 22.5% { opacity: 0; transform: translateY(.6em) rotate(6deg);
+                animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); /* --p2m-ease-settle */ }
+    30% { opacity: 1; transform: translateY(0) rotate(0); }
+    84.5% { opacity: 1; transform: translateY(0) rotate(0); animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); }
+    88%, 100% { opacity: 0; transform: translateY(.5em) rotate(-4deg); }
+  }
+  /* the X: lands last and biggest, ignites like a neon tube, winks (a full spin) mid-hold */
+  @keyframes bb-x {
+    0%, 33% { opacity: 0; transform: translateY(-.9em) scale(.6) rotate(-30deg);
+              animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+    39% { opacity: 1; transform: translateY(0) scale(1.18) rotate(8deg); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+    40% { opacity: .25; } 41% { opacity: 1; } 42% { opacity: .5; }
+    44% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+    68% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); animation-timing-function: cubic-bezier(0.34, 1.3, 0.64, 1); }
+    76% { opacity: 1; transform: translateY(0) scale(1) rotate(360deg); }
+    87% { opacity: 1; transform: translateY(0) scale(1) rotate(360deg); animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); }
+    90.5%, 100% { opacity: 0; transform: translateY(-.8em) scale(.7) rotate(380deg); }
+  }
+  @keyframes bb-wipe {
+    0%, 45% { opacity: 1; clip-path: inset(0 100% 0 0); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    55% { clip-path: inset(0 0 0 0); }
+    88% { opacity: 1; clip-path: inset(0 0 0 0); }
+    91%, 100% { opacity: 0; clip-path: inset(0 0 0 0); }
+  }
+  @keyframes bb-pill {
+    0%, 52% { opacity: 0; transform: scale(.6); animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+    59% { opacity: 1; transform: scale(1); }
+    88% { opacity: 1; transform: scale(1); }
+    90.5%, 100% { opacity: 0; transform: scale(.9); }
+  }
+  /* glass: scanlines + vignette + inner neon rule */
+  .glass { position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px),
+                radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(0,0,0,.55) 100%); }
+  .rule { position: absolute; inset: 8px; border: 2px solid rgba(255,47,168,.9); border-radius: 4px; pointer-events: none;
+    box-shadow: 0 0 10px rgba(255,47,168,.8), inset 0 0 10px rgba(255,47,168,.5); animation: rule-flicker 4000ms linear infinite both; }
+  @keyframes rule-flicker { 0%, 61% { opacity: 1; } 61.6% { opacity: .35; } 62.2% { opacity: 1; } 63% { opacity: .6; } 63.6%, 100% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { * { animation-delay: -2400ms !important; animation-play-state: paused !important; } }
+
+  /* ---- the mark's parts: logo.svg's ids, motion.css's keyframes re-timed (x0.375) onto the 4000 ms loop ---- */
+#stem {
+  transform-box: fill-box;
+  transform-origin: 0% 100%; /* its foot's outer corner: the left edge (x 27) never moves, so the join stays shut */
+  animation: p2m-stem-drop 4000ms linear 0ms infinite both;
+}
+#bowl {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: p2m-bowl-roll 4000ms linear 0ms infinite both;
+}
+#glint {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: p2m-glint 4000ms linear 0ms infinite both;
+}
+
+/* STEM: springs out of the ground (cheeky): a flat nub squats lower and wider (anticipation), shoots up
+   stretched, overshoots into a squash, settles. Origin = its foot, so it never leaves the baseline. */
+@keyframes p2m-stem-drop {
+  0.0%   { opacity: 0; transform: scale(1.3, 0.1);
+         animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); /* --p2m-ease-coil */ }
+  3.0%   { opacity: 1; }
+  7.5%  { opacity: 1; transform: scale(1.42, 0.06);
+         animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); /* --p2m-ease-enter: release */ }
+  12.75%  { transform: scale(0.84, 1.14);
+         animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); /* --p2m-ease-natural */ }
+  16.5%  { transform: scale(1.1, 0.9);
+         animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); /* --p2m-ease-settle */ }
+  20.625%  { transform: scale(0.97, 1.04);
+         animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); /* --p2m-ease-natural */ }
+  24.75%, 100% { opacity: 1; transform: scale(1, 1); }
+}
+
+/* BOWL: rolls in from the right on a lobbed arc (rotation ~ distance / radius, exaggerated), lands on the
+   baseline with a squash, rebounds, settles after the stem (overlap). From the landing on, the squash is
+   compensated (translate = 33*(sx-1), 33*(1-sy)) so the bowl's left edge (x 27) and foot (y 105) stay planted
+   and sx >= 1: the stem's foot never shows outside the bowl or inside the counter. */
+@keyframes p2m-bowl-roll {
+  0.0%, 6.75% { opacity: 0; transform: translate(36px, -30px) rotate(140deg) scale(0.9);
+            animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); /* --p2m-ease-coil */ }
+  9.0%  { opacity: 1; transform: translate(32px, -34px) rotate(125deg) scale(0.96);
+         animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6); /* arc top, gravity takes over */ }
+  15.0%  { transform: translate(14px, -16px) rotate(55deg) scale(1, 1);
+         animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); /* --p2m-ease-fall */ }
+  19.5%  { transform: translate(3.3px, 3.96px) rotate(0deg) scale(1.1, 0.88);
+         animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); /* --p2m-ease-enter */ }
+  23.25%  { transform: translate(0px, -1.32px) rotate(0deg) scale(1, 1.04);
+         animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); /* --p2m-ease-settle */ }
+  27.375%  { transform: translate(0.66px, 0.33px) rotate(0deg) scale(1.02, 0.99);
+         animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); /* --p2m-ease-natural */ }
+  31.5%, 100% { opacity: 1; transform: translate(0px, 0px) rotate(0deg) scale(1, 1); }
+}
+
+/* GLINT: secondary action, a sparkle on the flag cut once the b has landed. Base opacity 0 in the SVG. */
+@keyframes p2m-glint {
+  0.0%, 26.25% { opacity: 0; transform: scale(0.2) rotate(0deg);
+            animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); /* --p2m-ease-enter */ }
+  29.25%  { opacity: 1; transform: scale(1.25) rotate(45deg);
+         animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  34.5%, 100% { opacity: 0; transform: scale(0.4) rotate(90deg); }
+}
+
+</style>
+</head>
+<body>
+  <div class="board" id="logo-root" aria-label="bWalletX billboard">
+    <div class="sky"></div><div class="stars"></div><div class="sun"></div>
+    <div class="floor"><div class="grid"></div></div><div class="horizon"></div>
+    <div id="bb-mark"><svg id="bb-mark-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-15 -17 150 150" role="img" aria-label="bWalletX">
+  <defs>
+    <linearGradient id="bwx-gold" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="105">
+      <stop offset="0" stop-color="#FFE58A"/>
+      <stop offset=".55" stop-color="#FFD24D"/>
+      <stop offset="1" stop-color="#C98F00"/>
+    </linearGradient>
+    <radialGradient id="bwx-glint-fill">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".45" stop-color="#FFF6D6" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#FFF6D6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g id="mark">
+    <path id="stem" fill="url(#bwx-gold)" d="M27 72V30L45 12V72Z"/>
+    <path id="bowl" fill="url(#bwx-gold)" fill-rule="evenodd" d="M60 39a33 33 0 1 0 0 66a33 33 0 1 0 0-66ZM60 57a15 15 0 1 0 0 30a15 15 0 1 0 0-30Z"/>
+    <g id="glint" opacity="0">
+      <circle cx="45" cy="12" r="5" fill="url(#bwx-glint-fill)"/>
+      <path fill="#FFFFFF" d="M45 4.5Q45.7 11.3 52.5 12Q45.7 12.7 45 19.5Q44.3 12.7 37.5 12Q44.3 11.3 45 4.5Z"/>
+    </g>
+  </g>
+</svg>
+</div>
+    <div class="copy">
+      <div class="word" aria-label="bWalletX"><span style="animation-delay:0ms">b</span><span style="animation-delay:50ms">W</span><span style="animation-delay:100ms">a</span><span style="animation-delay:150ms">l</span><span style="animation-delay:200ms">l</span><span style="animation-delay:250ms">e</span><span style="animation-delay:300ms">t</span><span class="x" style="animation-delay:0ms">X</span></div>
+      <div class="sub">THE SMART SOCIAL SUPER WALLET</div>
+      <div class="foot">BWALLETX.COM</div>
+    </div>
+    <div class="glass"></div><div class="rule"></div>
+  </div>
+<script>
+  // one clock: ?t=<ms> pauses everything at t (each animation's own delay respected by currentTime = t)
+  window.__p2mReady = false;
+  window.__seek = t => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = t; } };
+  const q = new URLSearchParams(location.search);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (q.has('t')) window.__seek(Number(q.get('t')));
+    window.__p2mReady = true;
+  })));
+</script>
+</body>
+</html>
