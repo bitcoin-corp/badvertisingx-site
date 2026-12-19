@@ -136,6 +136,20 @@
       .cuts dt { font: 500 .78rem 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 3px; }
       .cuts dd { margin: 0; color: var(--mute); }
       @media (max-width: 760px) { .cuts { grid-template-columns: 1fr; } }
+
+      /* Fullscreen stage (19 Dec 2026, BOASE: "should show the ad fullscreen"): the film fills the first screen;
+         plays muted on arrival, one tap for sound; tall cut on portrait screens. */
+      .stage { position: relative; width: 100%; height: 100vh; height: 100svh; background: #000; overflow: hidden; }
+      .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+      .stage .sb { position: absolute; top: 18px; left: 20px; z-index: 2; display: flex; align-items: center; gap: 3px; font: 700 1.1rem 'Space Grotesk', sans-serif; letter-spacing: -.03em; text-decoration: none; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.7); opacity: .9; }
+      .stage .sb img { height: 1.2em; margin-right: 2px; }
+      .stage .sound { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 999px; border: 1px solid rgba(255,92,141,.6); background: rgba(10,8,9,.62); color: #fff; font: 600 1.02rem 'Space Grotesk', sans-serif; cursor: pointer; white-space: nowrap; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 0 30px rgba(255,92,141,.35); transition: opacity .3s, transform .2s; }
+      .stage .sound:hover { transform: translateX(-50%) scale(1.04); }
+      .stage .sound svg { width: 18px; height: 18px; }
+      .stage.live .sound { opacity: 0; pointer-events: none; }
+      .stage .more { position: absolute; right: 20px; bottom: 18px; z-index: 2; font: 500 .78rem 'IBM Plex Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.75); text-decoration: none; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+      .stage.live .more, .stage.live .sb { opacity: 0; transition: opacity .6s; }
+      .stage.live:hover .more, .stage.live:hover .sb { opacity: .9; }
     </style>
   </head>
   <body>
@@ -151,6 +165,12 @@
 .bwx-strip a:focus-visible{outline:2px solid #ffd24d;outline-offset:-4px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.bwx-strip .bwx-go{transition:none}}
 </style>
+<div class="stage" id="stage">
+      <video id="film" autoplay muted playsinline preload="auto" poster="/bvoucherx-spent-once/poster-wide.jpg"><source src="/bvoucherx-spent-once/spent-once-wide.mp4" type="video/mp4" /></video>
+      <a class="sb" href="/"><img src="/logo.svg" alt="b" />Advertising<i class="x">X</i></a>
+      <button class="sound" id="sound" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l9 5-9 5z" fill="#ff5c8d"/></svg>Play with sound</button>
+      <a class="more" href="#about">About this film &darr;</a>
+    </div>
 <aside class="bwx-strip" aria-label="bWalletX"><a href="https://bwalletx.com"><svg viewBox="23 8 74 100" aria-hidden="true" focusable="false"><defs><linearGradient id="bwx-g" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="105"><stop offset="0" stop-color="#FFE58A"/><stop offset=".55" stop-color="#FFD24D"/><stop offset="1" stop-color="#C98F00"/></linearGradient><mask id="bwx-m"><rect width="140" height="140" fill="#fff"/><circle cx="60" cy="72" r="15" fill="#000"/></mask></defs><g fill="url(#bwx-g)" mask="url(#bwx-m)"><polygon points="45,12 45,72 27,72 27,30"/><circle cx="60" cy="72" r="33"/></g></svg><span>Part of <b>bWalletX</b></span><span class="bwx-go" aria-hidden="true">&rarr;</span></a></aside>
 <!-- /Part of bWalletX strip -->
     <header class="top">
@@ -162,11 +182,10 @@
       </div>
     </header>
     <main class="wrap">
-      <section class="filmpage">
+      <section class="filmpage" id="about">
         <p class="eyebrow">Ad film · 0:46 · for bVoucherX</p>
         <h1>Spent <em>once.</em></h1>
         <p class="sub">A gift voucher for the shop on the corner, given once and spent once. A 46-second painted film for <a href="https://bvoucherx.com">bVoucherX</a>, gift vouchers for independent shops. b wrote the song for it too.</p>
-        <div class="player"><video controls playsinline preload="metadata" poster="/bvoucherx-spent-once/poster-wide.jpg"><source src="/bvoucherx-spent-once/spent-once-wide.mp4" type="video/mp4" />Your browser can't play this video. <a href="/bvoucherx-spent-once/spent-once-wide.mp4">Download it</a>.</video></div>
       </section>
 
       <section class="cuts">
@@ -197,5 +216,13 @@
       document.querySelectorAll('.rise').forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
     </script>
     <script src="/bsv-rate.js" defer></script>
+    <script>
+      (() => {
+        const st = document.getElementById('stage'), v = document.getElementById('film'), b = document.getElementById('sound');
+        if (innerHeight > innerWidth) { v.poster = '/bvoucherx-spent-once/poster-tall.jpg'; v.src = '/bvoucherx-spent-once/spent-once-tall.mp4'; v.load(); v.play().catch(() => {}); }
+        b.addEventListener('click', () => { v.muted = false; v.currentTime = 0; v.controls = true; st.classList.add('live'); v.play().catch(() => {}); });
+        v.addEventListener('ended', () => { if (v.muted) { v.currentTime = 0; v.play().catch(() => {}); } });
+      })();
+    </script>
   </body>
 </html>
