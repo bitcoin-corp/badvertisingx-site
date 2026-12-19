@@ -166,7 +166,7 @@
 @media (prefers-reduced-motion:reduce){.bwx-strip .bwx-go{transition:none}}
 </style>
 <div class="stage" id="stage">
-      <video id="film" autoplay muted playsinline preload="auto" poster="/bvoucherx-spent-once/poster-wide.jpg"><source src="/bvoucherx-spent-once/spent-once-wide.mp4" type="video/mp4" /></video>
+      <video id="film" autoplay muted playsinline preload="auto" poster="/bvoucherx-spent-once/poster-neon-wide-v1.jpg"><source src="/bvoucherx-spent-once/spent-once-neon-wide-v1.mp4" type="video/mp4" /></video>
       <a class="sb" href="/"><img src="/logo.svg" alt="b" />Advertising<i class="x">X</i></a>
       <button class="sound" id="sound" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l9 5-9 5z" fill="#ff5c8d"/></svg>Play with sound</button>
       <a class="more" href="#about">About this film &darr;</a>
@@ -195,13 +195,13 @@
           <dl>
             <dt>Client</dt><dd>bVoucherX, part of the bWalletX family</dd>
             <dt>Length</dt><dd>46 seconds, wide (16:9) and tall (9:16)</dd>
-            <dt>Look</dt><dd>Painted comic-book Miami at night: hot pink neon, teal and gold, with neon handwriting written on</dd>
+            <dt>Look</dt><dd>Painted comic-book Miami at night: hot pink neon, teal and gold, with every lyric lit up in neon type and neon script as it is sung</dd>
             <dt>Music</dt><dd>&ldquo;Spent Once&rdquo;, an original hip-hop song made for the film</dd>
             <dt>Call to action</dt><dd>bvoucherx.com</dd>
           </dl>
           <div class="cta" style="margin-top:28px"><a class="btn ghost" href="https://bvoucherx.com">Visit bVoucherX</a><a class="btn ghost" href="/marketing">See all our films</a></div>
         </div>
-        <div class="tall"><video controls playsinline preload="none" poster="/bvoucherx-spent-once/poster-tall.jpg"><source src="/bvoucherx-spent-once/spent-once-tall.mp4" type="video/mp4" /></video></div>
+        <div class="tall"><video controls playsinline preload="none" poster="/bvoucherx-spent-once/poster-neon-tall-v1.jpg"><source src="/bvoucherx-spent-once/spent-once-neon-tall-v1.mp4" type="video/mp4" /></video></div>
       </section>
 
       <div class="final rise">
@@ -219,7 +219,7 @@
     <script>
       (() => {
         const st = document.getElementById('stage'), v = document.getElementById('film'), b = document.getElementById('sound');
-        if (innerHeight > innerWidth) { v.poster = '/bvoucherx-spent-once/poster-tall.jpg'; v.src = '/bvoucherx-spent-once/spent-once-tall.mp4'; v.load(); v.play().catch(() => {}); }
+        if (innerHeight > innerWidth) { v.poster = '/bvoucherx-spent-once/poster-neon-tall-v1.jpg'; v.src = '/bvoucherx-spent-once/spent-once-neon-tall-v1.mp4'; v.load(); v.play().catch(() => {}); }
         b.addEventListener('click', () => { v.muted = false; v.currentTime = 0; v.controls = true; st.classList.add('live'); v.play().catch(() => {}); });
         v.addEventListener('ended', () => { if (v.muted) { v.currentTime = 0; v.play().catch(() => {}); } });
       })();
