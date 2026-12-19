@@ -78,6 +78,17 @@
       .camps li.small { display: block; }
       .camps .th { width: 72px; height: 72px; border-radius: 10px; background: #0b0b0d; object-fit: cover; display: block; }
       .camps .meta { min-width: 0; overflow-wrap: anywhere; }
+      /* Ad film order: format, reference uploads with progress, ideas counter. */
+      fieldset.fmt { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+      fieldset.fmt legend { font: 500 .9rem 'Space Grotesk', sans-serif; padding: 0; margin-bottom: 8px; }
+      fieldset.fmt .tick { font-weight: 500; }
+      .tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); margin: 10px 0 4px; }
+      .tile { border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 86px; display: grid; gap: 6px; align-content: center; font-size: .85rem; overflow-wrap: anywhere; min-width: 0; }
+      label.tile.add { border-style: dashed; cursor: pointer; place-items: center; text-align: center; color: var(--gold-hi); font: 500 .85rem 'Space Grotesk', sans-serif; }
+      label.tile.add input { display: none; }
+      .tile .ln { justify-self: start; padding: 5px 10px; font-size: .68rem; }
+      .bar { height: 6px; background: #ffffff1a; border-radius: 999px; overflow: hidden; }
+      .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s; }
       [hidden] { display: none !important; }
     </style>
   </head>
@@ -93,6 +104,50 @@
       <section class="step">
         <h2><span>1</span>Prices <em class="tag" id="draftTag" hidden>Draft prices</em></h2>
         <ul class="prices" id="prices"><li class="small">Loading prices…</li></ul>
+      </section>
+
+      <section class="step" id="film" hidden>
+        <h2><span>▶</span>Ad film, made by b <em class="tag" id="filmPrice" hidden></em></h2>
+        <p>About 45 seconds, made by b from your brief, your logo, photos and clips. Fill this in, add your files, then pay with your wallet.</p>
+        <div id="filmShut" hidden>
+          <p id="filmState"></p>
+          <p class="row"><button class="ln" type="button" id="filmNew">Start a new film order</button></p>
+        </div>
+        <div id="filmOpen">
+          <form id="filmForm" novalidate>
+            <fieldset class="fmt wide">
+              <legend>Format</legend>
+              <label class="tick"><input type="radio" name="format" value="9:16" checked /> Tall 9:16, for TikTok, Reels and Shorts</label>
+              <label class="tick"><input type="radio" name="format" value="16:9" /> Wide 16:9, for YouTube and websites</label>
+            </fieldset>
+            <label>Brand name <input name="brand" maxlength="60" required /></label>
+            <label>What you sell <input name="product" maxlength="120" required placeholder="e.g. an independent bookshop" /></label>
+            <label class="wide">One line about it <input name="one_liner" maxlength="200" required placeholder="What makes it worth a visit" /></label>
+            <label>Button text <input name="cta_text" maxlength="60" required placeholder="e.g. Visit our shop" /></label>
+            <label>Link people go to <input name="cta_url" type="url" maxlength="120" required placeholder="https://" /></label>
+            <label>Who it's for (optional) <input name="audience" maxlength="160" /></label>
+            <label>Feel (optional) <input name="tone" maxlength="80" placeholder="e.g. warm, funny, bold" /></label>
+            <label class="wide">Ideas (optional) <textarea name="ideas" maxlength="600" placeholder="Scenes, words or moments you want in the film."></textarea><span class="small" id="ideasCount">0 / 600</span></label>
+          </form>
+          <h3>Logo</h3>
+          <p class="small">A transparent PNG works best. PNG, JPG or WebP, up to 15 MB.</p>
+          <div class="tiles" id="tiles-logo"></div>
+          <h3>Photos</h3>
+          <p class="small">Up to 4. PNG, JPG or WebP, up to 15 MB each.</p>
+          <div class="tiles" id="tiles-image"></div>
+          <h3>Video clips</h3>
+          <p class="small">Up to 3. MP4, MOV or WebM, up to 200 MB each.</p>
+          <div class="tiles" id="tiles-video"></div>
+          <p class="err" id="errUp"></p>
+          <div class="policy">
+            <label class="tick"><input type="checkbox" id="filmConsent" /> I have permission from everyone shown, and they are 18+ or I have parental consent.</label>
+          </div>
+          <p class="small" id="filmGate"></p>
+          <p style="margin-top:16px"><button class="go" type="button" id="filmPay" disabled>Pay with your wallet</button></p>
+          <p class="small" id="filmPayNote">Your wallet shows the exact amount before anything is sent.</p>
+          <p class="err" id="errFilm"></p>
+        </div>
+        <p id="filmMsg" hidden></p>
       </section>
 
       <section class="step">
@@ -202,15 +257,15 @@
       const CHECKOUT_ON = true; // Off switch: false = button stays "Checkout opens soon" and /checkout is never called.
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-      const NAMES = { square7: 'Square, 7 days', square30: 'Square, 30 days', takeover24: 'Takeover, 24 hours', cpm: 'Per 1,000 views', ai_bad: 'AI-made bAd' };
+      const NAMES = { square7: 'Square, 7 days', square30: 'Square, 30 days', takeover24: 'Takeover, 24 hours', cpm: 'Per 1,000 views', ai_bad: 'AI-made bAd', ad_film: 'Ad film' };
       const RATES = { pg: 'PG', '17': '17+', '18': '18+' };
       const KEY = 'bads-buy-draft-v1', MAX = 400 * 1024;
       const store = { get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
 
       // 1. Prices: live from bChatX, never hardcoded. Disabled rows hidden; the brief's slot list = enabled placements.
       const API = 'https://www.bchatx.com/api/bads', API_HOST = 'https://www.bchatx.com';
-      const ADDONS = ['ai_bad']; // priced extras, not placements (added by the server when aiMade is true)
-      let PRICES = [];
+      const ADDONS = ['ai_bad', 'ad_film']; // not square placements: ai_bad is an extra (aiMade), ad_film is its own order below
+      let PRICES = [], FILMS_ON = false;
       const usd = (n) => '$' + Number(n).toFixed(Number(n) % 1 ? 2 : 0);
       const pricesReady = (async () => {
         try {
@@ -220,6 +275,7 @@
           const list = (Array.isArray(data) ? data : (data.prices || [])).filter((p) => p && !p.disabled);
           if (!list.length) throw 0;
           PRICES = list;
+          FILMS_ON = !!(data.films && data.films.on);
           $('draftTag').hidden = !list.every((p) => p.draft);
           $('prices').innerHTML = list.map((p) => `<li><b>${esc(p.label || NAMES[p.product] || p.product)}</b><span class="p">${p.priceUsd != null ? esc(usd(p.priceUsd)) : ''}</span>${p.cpmUsd != null ? `<br><span class="small">${esc(usd(p.cpmUsd))} per 1,000 views${p.minUsd != null ? `, from ${esc(usd(p.minUsd))}` : ''}</span>` : ''}${p.days ? `<br><span class="small">${esc(p.days)} day${p.days > 1 ? 's' : ''}</span>` : ''}</li>`).join('');
         } catch { $('prices').innerHTML = '<li><b>Prices coming soon</b><span class="small">Write your brief and make drafts now.</span></li>'; }
@@ -227,7 +283,7 @@
         const sel = form.elements.product, want = (store.get() || {}).product;
         sel.innerHTML = slots.length ? slots.map((p) => `<option value="${esc(p.product)}">${esc(p.label || NAMES[p.product] || p.product)}</option>`).join('') : '<option value="">No slots open yet</option>';
         if (want && slots.some((p) => p.product === want)) sel.value = want;
-        syncSites(); render();
+        syncSites(); render(); filmShow();
       })();
 
       // 2. Brief, saved on this device.
@@ -470,7 +526,7 @@
         $('signin').hidden = on; $('acct').hidden = !on; $('s6').hidden = !on;
         $('who').textContent = on ? session.identityKey.slice(0, 8) + '…' + session.identityKey.slice(-4) : '';
         $('hdrConnect').textContent = on ? '● ' + $('who').textContent : 'Connect';
-        if (on) loadCamps(); render();
+        if (on) loadCamps(); render(); filmAccount(); filmLoad();
       }
       // Feedback the moment it is clicked; hover/focus wakes a sleeping extension worker (prewarm).
       const busyBtn = (b) => { const was = b.textContent; b.disabled = true; b.textContent = 'Opening your wallet…'; return () => { b.disabled = false; if (b.textContent !== was && !session) b.textContent = was; }; };
@@ -484,7 +540,10 @@
         const done = busyBtn($('hdrConnect'));
         try { await signIn($('hdrConnect')); } catch (e) { alert(say(e)); } finally { done(); }
       };
-      $('out').onclick = () => { session = null; tok.set(null); saved = null; $('saved').innerHTML = ''; wallet = null; resetPay(); showAcct(); };
+      $('out').onclick = () => {
+        if (filmPaying) return; // a film payment is on its way: signing out now could lose track of it
+        session = null; tok.set(null); saved = null; $('saved').innerHTML = ''; wallet = null; filmReset(); resetPay(); showAcct();
+      };
 
       // Save campaign: create (once per brief + draft kind), then upload the picked still + loop. Re-saving re-posts the creative.
       let saved = null; // { id, sig, priceUsd, listUsd }
@@ -576,8 +635,239 @@
         } finally { paying = false; payUi(); }
       };
 
+      // Ad film order (shown only while the API says films are on). The brief and files belong to one order on
+      // bChatX; files go straight from this browser to storage through one-time upload links, then are checked.
+      const FKEY = 'bads-film-v1', MB = 1024 * 1024;
+      const KINDS = {
+        logo: { max: 1, mb: 15, types: ['image/png', 'image/jpeg', 'image/webp'], word: 'Logo', add: 'Add your logo' },
+        image: { max: 4, mb: 15, types: ['image/png', 'image/jpeg', 'image/webp'], word: 'Photo', add: 'Add photos' },
+        video: { max: 3, mb: 200, types: ['video/mp4', 'video/quicktime', 'video/webm'], word: 'Clip', add: 'Add clips' },
+      };
+      const EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+      const TEXT = ['brand', 'product', 'one_liner', 'cta_text', 'cta_url', 'audience', 'tone', 'ideas'];
+      const MADE = { queued: 'Paid. b is making your film.', running: 'Paid. b is making your film.', review: 'Paid. b is checking your film.', done: 'Your film is finished.', failed: 'Something went wrong making your film. Message us on bChatX.', cancelled: 'This order was cancelled.' };
+      // The draft on this device: { identityKey, id, text }. text never holds the consent tick.
+      const fstore = { get() { try { return JSON.parse(localStorage.getItem(FKEY) || 'null') || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(FKEY, JSON.stringify(v)); } catch {} } };
+      // A film payment the wallet sent whose /paid answer we have not had yet, per account, until /paid succeeds:
+      // { [identityKey]: { campaignId, filmId, quoteId, beefHex | txid } }. Survives sign-out and reloads.
+      const PKEY = 'bads-film-pay-v1';
+      const fpay = {
+        all() { try { return JSON.parse(localStorage.getItem(PKEY) || 'null') || {}; } catch { return {}; } },
+        get() { const p = session ? fpay.all()[session.identityKey] : null; return p && p.campaignId && p.quoteId ? p : null; },
+        set(v) { const a = fpay.all(); a[v.identityKey] = v; try { localStorage.setItem(PKEY, JSON.stringify(a)); } catch {} },
+        clear(identityKey) { const a = fpay.all(); delete a[identityKey]; try { Object.keys(a).length ? localStorage.setItem(PKEY, JSON.stringify(a)) : localStorage.removeItem(PKEY); } catch {} },
+      };
+      const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+      const unhex = (h) => (h.match(/../g) || []).map((x) => parseInt(x, 16));
+      const ff = $('filmForm');
+      // consentFor: the order the tick was given for ('new' = the order about to be made). It is never stored.
+      let film = null, filmMaking = null, filmPaying = false, filmSaveT = null, filmSaving = Promise.resolve(), upSeq = 0, consentFor = null;
+      const ups = []; // uploads running in this tab: { tmp, kind, name, pct, uploadId }
+      const names = {}; // uploadId → the file's name (this device only; the server never sees it)
+      const fsay = (e) => (e && e.status && e.message ? e.message : say(e));
+      const filmText = () => { const out = { format: ff.elements.format.value }; for (const k of TEXT) out[k] = ff.elements[k].value.trim(); return out; };
+      const filmMine = () => { const d = fstore.get(); return session && d.id && d.identityKey === session.identityKey ? d.id : null; };
+
+      function filmShow() {
+        $('film').hidden = !FILMS_ON;
+        const p = PRICES.find((x) => x.product === 'ad_film');
+        if (p && p.priceUsd != null) { $('filmPrice').textContent = usd(p.priceUsd); $('filmPrice').hidden = false; }
+        if (FILMS_ON) filmLoad();
+      }
+      function filmRestoreText(src) {
+        for (const k of TEXT) if (typeof src[k] === 'string') ff.elements[k].value = src[k];
+        if (src.format === '16:9' || src.format === '9:16') ff.elements.format.value = src.format;
+        $('ideasCount').textContent = `${ff.elements.ideas.value.length} / 600`;
+      }
+      function untick() { $('filmConsent').checked = false; consentFor = null; }
+      // Sign-out or another account: empty the form, untick, forget the text kept on this device.
+      function filmReset() {
+        clearTimeout(filmSaveT); ff.reset(); untick(); film = null; ups.length = 0;
+        $('ideasCount').textContent = '0 / 600'; $('errFilm').textContent = ''; $('errUp').textContent = ''; $('filmGate').textContent = ''; $('filmMsg').hidden = true;
+        const d = fstore.get(); delete d.text; fstore.set(d);
+        filmRender();
+      }
+      // Signed in: a draft kept for another account is wiped; one typed before signing in becomes this account's.
+      function filmAccount() {
+        if (!session) return;
+        const d = fstore.get();
+        if (d.identityKey && d.identityKey !== session.identityKey) { filmReset(); fstore.set({}); return; }
+        if (!d.identityKey && d.text) fstore.set({ text: d.text, identityKey: session.identityKey });
+      }
+      { const d = fstore.get(); if (!d.identityKey || (session && d.identityKey === session.identityKey)) filmRestoreText(d.text || {}); }
+      $('filmConsent').checked = false; // never carried over from an earlier visit (some browsers restore form state)
+
+      // The order on the server: made on the first upload or the first pay, then reloaded on every visit.
+      async function filmLoad() {
+        await pricesReady;
+        const id = FILMS_ON && filmMine();
+        if (!id || (film && film.id === id)) { filmRender(); filmRecheck(); return; }
+        try { film = await buyer(`/films/${encodeURIComponent(id)}`); filmRestoreText({ ...film.brief, format: film.format }); if (consentFor !== id) untick(); }
+        catch (e) { if (e.status === 404) { const d = fstore.get(); delete d.id; fstore.set(d); } film = null; }
+        filmRender();
+        filmRecheck();
+      }
+      // A payment sent on an earlier visit whose answer never came: check it again (posting it twice is safe).
+      function filmRecheck() { if (FILMS_ON && fpay.get() && !filmPaying && CHECKOUT_ON) $('filmPay').onclick(); }
+      function filmEnsure() {
+        if (film && film.editable) return Promise.resolve(film.id);
+        return filmMaking || (filmMaking = (async () => {
+          try {
+            if (!session) await signIn();
+            const mine = filmMine();
+            if (mine) { await filmLoad(); if (film && film.editable) return film.id; }
+            const o = await buyer('/films', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ format: ff.elements.format.value }) });
+            fstore.set({ ...fstore.get(), id: o.id, identityKey: session.identityKey });
+            if (consentFor === 'new') consentFor = o.id; else untick();
+            film = { id: o.id, campaignId: o.campaignId, status: 'draft', made: 'draft', editable: true, priceUsd: o.priceUsd, uploads: [], brief: {}, gate: { ok: false } };
+            await filmSave(true);
+            return o.id;
+          } finally { filmMaking = null; }
+        })());
+      }
+
+      // Brief: kept on this device as you type, sent to the order a moment later (or at once before paying).
+      function filmSave(now) {
+        clearTimeout(filmSaveT);
+        { const d = fstore.get(); fstore.set({ ...d, identityKey: d.identityKey || (session && session.identityKey) || undefined, text: filmText() }); }
+        if (!film || !film.editable) { filmRender(); return Promise.resolve(); }
+        const go = () => (filmSaving = filmSaving.catch(() => {}).then(async () => {
+          try { film = await buyer(`/films/${encodeURIComponent(film.id)}/brief`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...filmText(), consent: $('filmConsent').checked }) }); $('errFilm').textContent = ''; }
+          catch (e) { $('errFilm').textContent = fsay(e); if (e.code === 'not_draft' || e.code === 'order_closed') { film = null; untick(); await filmLoad(); } throw e; }
+          finally { filmRender(); }
+        }));
+        if (now) return go();
+        filmSaveT = setTimeout(() => go().catch(() => {}), 700); filmRender(); return Promise.resolve();
+      }
+      ff.addEventListener('input', () => { $('ideasCount').textContent = `${ff.elements.ideas.value.length} / 600`; filmSave(); });
+      ff.addEventListener('change', () => filmSave());
+      $('filmConsent').onchange = () => { consentFor = $('filmConsent').checked ? (film && film.editable ? film.id : 'new') : null; filmSave(); };
+
+      // Uploads: ask for a one-time link, send the file there with a progress bar, then have it checked.
+      const typeOf = (f) => f.type || EXT[(f.name.split('.').pop() || '').toLowerCase()] || '';
+      const taken = (kind) => (film ? film.uploads.filter((u) => u.kind === kind && !ups.some((x) => x.uploadId === u.id)).length : 0) + ups.filter((x) => x.kind === kind).length;
+      function put(url, file, type, job) {
+        return new Promise((ok, no) => {
+          const x = new XMLHttpRequest();
+          x.open('PUT', url); x.setRequestHeader('content-type', type);
+          x.upload.onprogress = (e) => { if (e.lengthComputable) { job.pct = Math.round((e.loaded / e.total) * 100); const bar = document.querySelector(`[data-bar="${job.tmp}"]`); if (bar) bar.style.width = job.pct + '%'; } };
+          x.onload = () => (x.status >= 200 && x.status < 300 ? ok() : no(new Error(x.status === 413 ? 'That file is too big.' : `The upload failed (${x.status}). Try again.`)));
+          x.onerror = () => no(new Error('The upload failed. Check your connection and try again.'));
+          x.send(file);
+        });
+      }
+      async function upload(kind, file) {
+        const k = KINDS[kind], type = typeOf(file);
+        if (!k.types.includes(type)) { $('errUp').textContent = `${file.name}: ${kind === 'video' ? 'clips must be MP4, MOV or WebM' : 'pictures must be PNG, JPG or WebP'}.`; return; }
+        if (file.size > k.mb * MB) { $('errUp').textContent = `${file.name} is over ${k.mb} MB.`; return; }
+        if (taken(kind) >= k.max) { $('errUp').textContent = kind === 'logo' ? 'There is already a logo. Remove it first.' : `At most ${k.max}. Remove one first.`; return; }
+        const job = { tmp: ++upSeq, kind, name: file.name, pct: 0, uploadId: null };
+        ups.push(job); filmRender();
+        try {
+          const id = await filmEnsure();
+          const slot = await buyer(`/films/${encodeURIComponent(id)}/uploads`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, contentType: type, bytes: file.size }) });
+          job.uploadId = slot.uploadId; names[slot.uploadId] = file.name;
+          await put(slot.url, file, slot.contentType, job);
+          for (let i = 0; ; i++) {
+            try { film = await buyer(`/films/${encodeURIComponent(id)}/uploads/confirm`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploadId: slot.uploadId }) }); break; }
+            catch (e) { if (e.status === 409 && e.code === 'not_uploaded' && i < 3) { await wait(1500); continue; } throw e; }
+          }
+        } catch (e) { $('errUp').textContent = `${file.name}: ${fsay(e)}`; }
+        finally { const i = ups.indexOf(job); if (i >= 0) ups.splice(i, 1); filmRender(); }
+      }
+      async function unload(uploadId) {
+        $('errUp').textContent = '';
+        try { film = await buyer(`/films/${encodeURIComponent(film.id)}/uploads/remove`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploadId }) }); }
+        catch (e) { $('errUp').textContent = fsay(e); }
+        filmRender();
+      }
+      for (const kind of Object.keys(KINDS)) {
+        $('tiles-' + kind).addEventListener('change', (ev) => { if (ev.target.type !== 'file') return; for (const f of [...ev.target.files]) upload(kind, f); ev.target.value = ''; });
+        $('tiles-' + kind).addEventListener('click', (ev) => { const b = ev.target.closest('button[data-rm]'); if (b) { b.disabled = true; unload(b.dataset.rm); } });
+      }
+
+      function filmRender() {
+        if ($('film').hidden) return;
+        const shut = film && (!film.editable || film.status === 'ended' || film.status === 'rejected');
+        $('filmShut').hidden = !shut; $('filmOpen').hidden = !!shut;
+        if (shut) $('filmState').textContent = (film.status === 'ended' || film.status === 'rejected' ? 'This film order is closed.' : MADE[film.made] || 'Paid.') + (fpay.get() ? ' A payment from this wallet is still waiting to be confirmed: it is checked again each time you open this page.' : '');
+        const edit = !film || film.editable;
+        for (const [kind, k] of Object.entries(KINDS)) {
+          const mine = film ? film.uploads.filter((u) => u.kind === kind && !ups.some((x) => x.uploadId === u.id)) : [];
+          const tiles = mine.map((u, i) => `<div class="tile"><b>${esc(names[u.id] || `${k.word} ${i + 1}`)}</b><span class="small">${u.status === 'confirmed' ? `${(u.bytes / MB).toFixed(1)} MB` : 'Not finished'}</span>${edit ? `<button type="button" class="ln" data-rm="${esc(u.id)}" ${filmPaying ? 'disabled' : ''}>Remove</button>` : ''}</div>`);
+          for (const j of ups.filter((x) => x.kind === kind)) tiles.push(`<div class="tile"><b>${esc(j.name)}</b><span class="bar"><i data-bar="${j.tmp}" style="width:${j.pct}%"></i></span><span class="small">${j.pct < 100 ? 'Uploading…' : 'Checking…'}</span></div>`);
+          if (edit && taken(kind) < k.max) tiles.push(`<label class="tile add">+ ${esc(k.add)}<input type="file" accept="${k.types.join(',')}" ${k.max > 1 ? 'multiple' : ''} /></label>`);
+          $('tiles-' + kind).innerHTML = tiles.join('');
+        }
+        const paidWaiting = film && film.status === 'paid' && film.made === 'draft';
+        $('filmGate').textContent = film && film.gate && !film.gate.ok && film.gate.error ? (paidWaiting ? `Paid. ${film.gate.error} Fix it above and b starts by itself.` : film.gate.error) : '';
+        const ready = ff.checkValidity() && $('filmConsent').checked && !ups.length;
+        const pend = fpay.get();
+        $('out').disabled = filmPaying;
+        const price = film && film.priceUsd != null ? usd(film.priceUsd) : $('filmPrice').textContent;
+        const btn = $('filmPay');
+        btn.hidden = !!paidWaiting && !pend;
+        btn.textContent = filmPaying ? 'Paying…' : pend ? 'Check payment again' : `Pay ${price} with your wallet`;
+        btn.disabled = filmPaying || (!pend && (!CHECKOUT_ON || !ready));
+      }
+
+      // Pay: save the brief, get the price in sats, the wallet pays it, then /paid starts the film.
+      // Uses the stored payment's own campaign, never the page's current order. Cleared only once /paid answers yes
+      // (or says the order is closed, which comes with the refund message).
+      async function filmSendPaid(p) {
+        const body = p.beefHex ? { quoteId: p.quoteId, beef: unhex(p.beefHex) } : { quoteId: p.quoteId, txid: p.txid };
+        for (let i = 0; ; i++) {
+          try {
+            const res = await buyer(`/campaigns/${encodeURIComponent(p.campaignId)}/paid`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+            fpay.clear(p.identityKey); return res;
+          } catch (e) {
+            if (e.status === 409 && e.code === 'not_seen' && i < 5) { await wait(1500 * 2 ** i); continue; }
+            if (e.code === 'order_closed') fpay.clear(p.identityKey);
+            throw e;
+          }
+        }
+      }
+      async function filmDone(res, id) {
+        film = null;
+        try { film = await buyer(`/films/${encodeURIComponent(id)}`); } catch {}
+        $('filmMsg').hidden = false;
+        $('filmMsg').innerHTML = res && res.queued === false ? `<b>Paid.</b> <span class="small">${esc(res.error || '')} Fix it above and b starts by itself.</span>` : '<b>Paid. b is making your film.</b><br><span class="small">Its status shows in My campaigns.</span>';
+        loadCamps(); filmRender();
+      }
+      $('filmNew').onclick = () => { const d = fstore.get(); delete d.id; fstore.set(d); film = null; untick(); $('filmMsg').hidden = true; filmRender(); };
+      $('filmPay').onclick = async () => {
+        if (filmPaying || !CHECKOUT_ON) return;
+        filmPaying = true; $('errFilm').textContent = ''; filmRender();
+        try {
+          const was = fpay.get();
+          if (was) { const res = await filmSendPaid(was); await filmDone(res, was.filmId); return; }
+          await filmEnsure(); await filmSave(true);
+          if (!film.gate.ok) throw new Error(film.gate.error || 'The brief is not ready yet.');
+          const q = await buyer(`/campaigns/${encodeURIComponent(film.campaignId)}/checkout`, { method: 'POST' });
+          if (q.free) { await filmDone({ queued: true }, film.id); return; }
+          $('filmPayNote').textContent = `${usd(q.priceUsd)} = ${sats(q.priceSats)}. Approve it in your wallet.`;
+          if (!wallet) { const m = window.bWalletXConnect.pairingModal(); try { wallet = (await window.bWalletXConnect.connectBwalletX({ pairing: m })).wallet; } finally { try { m.close(); } catch {} } }
+          // Never a second payment while one for this account is still unconfirmed (it may be in another tab).
+          if (fpay.get()) throw new Error('A payment is still waiting to be confirmed. Press the button again to re-check it.');
+          const order = { identityKey: session.identityKey, campaignId: film.campaignId, filmId: film.id, quoteId: q.quoteId };
+          let r;
+          try {
+            r = await wallet.createAction({ description: `bAd film ${film.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds' })), options: { randomizeOutputs: false } });
+          } catch (e) {
+            if (e && (e.code === 'NO_ANSWER_MAYBE_SENT' || e.maybeSent || /timed out/i.test(e.message || ''))) throw new Error('No answer from bWalletX. It may still have paid: check bWalletX before you press Pay again.');
+            throw new Error('Payment cancelled in your wallet. Nothing was sent.');
+          }
+          if (!r || (!r.tx && !r.txid)) throw new Error('Your wallet did not return a payment. Nothing was sent.');
+          const sent = r.tx ? { ...order, beefHex: hex(r.tx) } : { ...order, txid: r.txid };
+          fpay.set(sent);
+          const res = await filmSendPaid(sent); await filmDone(res, sent.filmId);
+        } catch (e) {
+          $('errFilm').textContent = fpay.get() ? `Your payment was sent but is not confirmed yet (${fsay(e)}). Press the button again to re-check. You will not be charged twice.` : fsay(e);
+        } finally { filmPaying = false; filmRender(); }
+      };
+
       // My campaigns: list + each one's creative thumbnail and stats.
-      const STATUS = { draft: 'Draft', awaiting_payment: 'Awaiting payment', pending_review: 'In review', live: 'Live', ended: 'Ended', rejected: 'Not approved' };
+      const STATUS = { draft: 'Draft', awaiting_payment: 'Awaiting payment', pending_review: 'In review', live: 'Live', ended: 'Ended', rejected: 'Not approved', paid: 'Paid' };
       async function loadCamps() {
         try {
           const { campaigns = [] } = await buyer('/campaigns?mine=1');
