@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spent Once: a bVoucherX film · bAdvertisingX</title>
+    <link rel="canonical" href="https://badvertisingx.com/bvoucherx-spent-once" />
+    <meta name="description" content="A 46-second film for bVoucherX: gift vouchers for independent shops. Made by b, with its own song." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://badvertisingx.com/bvoucherx-spent-once" />
+    <meta property="og:site_name" content="bAdvertisingX" />
+    <meta property="og:title" content="Spent Once: a bVoucherX film" />
+    <meta property="og:description" content="A 46-second film for bVoucherX: gift vouchers for independent shops. Made by b, with its own song." />
+    <meta property="og:image" content="https://badvertisingx.com/bvoucherx-spent-once/og-spent-once-v1.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The bVoucherX painted board: a pink-awning gift shop at night, with the words Gift vouchers for independent shops, bvoucherx.com" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@bWalletX" />
+    <meta name="twitter:title" content="Spent Once: a bVoucherX film" />
+    <meta name="twitter:description" content="A 46-second film for bVoucherX: gift vouchers for independent shops. Made by b, with its own song." />
+    <meta name="twitter:image" content="https://badvertisingx.com/bvoucherx-spent-once/og-spent-once-v1.jpg" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <style>
+      /* /marketing (3 Nov 2026): every ad film b has made, then the fixed prices. Same tokens as the homepage. */
+      /* bAdvertisingX v2 (23 Oct 2026): an ad studio you order by talking to b. House look: warm black, cream, gold b; violet only on the X. */
+      :root {
+        --bg: #0b0a09; --bg2: #121110; --fg: #f3ecdc; --mute: #a39d90; --dim: #6f6a60;
+        --line: rgba(243,236,220,.09); --line2: rgba(243,236,220,.16);
+        --gold: #f5b800; --gold-hi: #ffd24d; --x: #b44dff;
+        --r: 18px; --ease: cubic-bezier(.2,.8,.2,1);
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--bg); color: var(--fg); font: 400 17px/1.6 'IBM Plex Sans', system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+      a { color: inherit; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+      h1, h2, h3, .brand { font-family: 'Space Grotesk', sans-serif; letter-spacing: -.035em; margin: 0; }
+      i.x { font-style: normal; color: var(--x); }
+      .eyebrow { font: 500 .78rem 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-hi); margin: 0 0 18px; }
+
+      /* nav */
+      nav { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+      .brand { display: flex; align-items: center; gap: 3px; font-weight: 700; font-size: 1.3rem; text-decoration: none; }
+      .brand img { height: 1.2em; margin-right: 2px; }
+      nav .links { display: flex; gap: 26px; align-items: center; font-size: .92rem; color: var(--mute); }
+      nav .links a { text-decoration: none; transition: color .16s var(--ease); }
+      nav .links a:hover { color: var(--fg); }
+      @media (max-width: 720px) { nav .links a:not(.btn) { display: none; } }
+
+      /* buttons */
+      .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 999px; font: 600 1rem 'Space Grotesk', sans-serif; letter-spacing: -.01em; text-decoration: none; transition: transform .16s var(--ease), box-shadow .2s var(--ease), background .2s; }
+      .btn.gold { background: linear-gradient(180deg, #ffd96a, #f5b800); color: #120f05; box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 10px 30px -8px rgba(245,184,0,.55); }
+      .btn.gold:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 16px 40px -8px rgba(245,184,0,.7); }
+      .btn.ghost { border: 1px solid var(--line2); color: var(--fg); }
+      .btn.ghost:hover { background: rgba(243,236,220,.05); }
+      .btn.sm { padding: 9px 16px; font-size: .9rem; }
+      .btn:focus-visible, a:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+      .btn svg { width: 18px; height: 18px; }
+
+      .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+      .note { font-size: .86rem; color: var(--dim); }
+      /* sections */
+      section.s { padding: 96px 0 0; }
+      .s h2 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.04; font-weight: 700; max-width: 18ch; }
+      .s .sub { color: var(--mute); max-width: 56ch; margin: 16px 0 0; }
+
+      /* menu */
+      .menu { margin-top: 40px; border-top: 1px solid var(--line); }
+      .menu .item { display: grid; grid-template-columns: 1fr 2fr auto; gap: 24px; padding: 26px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+      .menu h3 { font-size: 1.35rem; }
+      .menu p { margin: 0; color: var(--mute); }
+      .menu .when { font: 500 .8rem 'IBM Plex Mono', monospace; color: var(--dim); white-space: nowrap; }
+      @media (max-width: 720px) { .menu .item { grid-template-columns: 1fr; gap: 6px; } }
+      /* final */
+      .final { margin: 120px 0 0; padding: 72px 24px; text-align: center; border-radius: 28px; border: 1px solid var(--line); background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(245,184,0,.14), transparent 70%), var(--bg2); }
+      .final h2 { margin: 0 auto; max-width: 16ch; }
+      .final .cta { justify-content: center; margin-top: 30px; }
+      footer { padding: 48px 0 56px; color: var(--dim); font-size: .85rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+      footer a { color: var(--mute); text-decoration: none; } footer a:hover { color: var(--fg); }
+
+      /* motion */
+      .rise { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+      .rise.in { opacity: 1; transform: none; }
+      @media (prefers-reduced-motion: reduce) { .rise { opacity: 1; transform: none; transition: none; } .stack a, .work img, .btn { transition: none; } }
+      header.top { border-bottom: 1px solid var(--line); }
+      .intro { padding: 72px 0 0; }
+      .intro h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: 1; font-weight: 700; max-width: 14ch; }
+      .intro h1 em { font-style: normal; color: var(--gold-hi); }
+      .intro .sub { color: var(--mute); max-width: 56ch; margin: 18px 0 0; font-size: 1.08rem; }
+      .intro .cta { margin-top: 28px; }
+
+      /* film gallery */
+      .films { list-style: none; padding: 0; margin: 48px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 22px; }
+      .film .poster { position: relative; display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg2); }
+      .film .poster img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; transition: transform .5s var(--ease); }
+      .film .poster:hover img { transform: scale(1.04); }
+      .film .poster::after { content: ''; position: absolute; left: 10px; bottom: 10px; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7l9 5-9 5z' fill='%23ffd24d'/%3E%3C/svg%3E") center/18px no-repeat; border: 1px solid rgba(255,210,77,.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: .9; transition: transform .2s var(--ease), opacity .2s; }
+      .film .poster:hover::after { transform: scale(1.08); opacity: 1; }
+      .film .len { position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 6px; background: rgba(0,0,0,.72); font: 600 .74rem 'IBM Plex Mono', monospace; letter-spacing: .04em; color: #f3ecdc; }
+      .film h3 { font-size: 1.15rem; margin: 16px 0 2px; }
+      .film h3 a { text-decoration: none; }
+      .film .arrow { color: var(--gold-hi); }
+      .film p { margin: 0; }
+      .film .who { color: var(--fg); font-size: .95rem; }
+      .film.sample .who { color: var(--gold-hi); }
+      .film .mus { color: var(--dim); font-size: .85rem; margin-top: 4px; }
+      .film .vo { color: var(--mute); }
+      @media (max-width: 960px) { .films { grid-template-columns: 1fr 1fr; } }
+      @media (max-width: 600px) { .films { grid-template-columns: 1fr; } }
+
+      /* prices */
+      .menu .when { text-align: right; }
+      .menu .price { display: block; font: 700 1.2rem 'Space Grotesk', sans-serif; letter-spacing: -.02em; color: var(--fg); margin-bottom: 4px; }
+      .menu .bsv { display: block; font: 500 .72rem 'IBM Plex Mono', monospace; color: var(--dim); margin-bottom: 4px; letter-spacing: 0; text-transform: none; }
+      .terms { margin: 22px 0 0; color: var(--mute); font-size: .95rem; max-width: 70ch; }
+      .terms b { color: var(--fg); font-weight: 500; }
+      @media (max-width: 720px) { .menu .when { text-align: left; } }
+
+      /* /bvoucherx-spent-once (19 Dec 2026): one film, wide and tall cuts. */
+      .filmpage { padding: 40px 0 0; }
+      .filmpage h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: 1; font-weight: 700; }
+      .filmpage h1 em { font-style: normal; color: #ff5c8d; }
+      .filmpage .sub { color: var(--mute); max-width: 60ch; margin: 16px 0 0; }
+      .player { margin: 36px 0 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line2); background: #000; }
+      .player video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; background: #000; }
+      .cuts { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; margin: 56px 0 0; align-items: start; }
+      .cuts .tall { max-width: 340px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line2); background: #000; }
+      .cuts .tall video { display: block; width: 100%; height: auto; aspect-ratio: 9/16; }
+      .cuts h2 { font-size: 1.6rem; }
+      .cuts dl { margin: 18px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; }
+      .cuts dt { font: 500 .78rem 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 3px; }
+      .cuts dd { margin: 0; color: var(--mute); }
+      @media (max-width: 760px) { .cuts { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+<!-- Part of bWalletX strip (shared snippet, same on every bWalletX product site; source: bwalletx-site/brand/part-of-bwalletx.html) -->
+<style>
+.bwx-strip{background:#0a0a0b;border-bottom:1px solid rgba(255,210,77,.16);font:500 13px/1 'IBM Plex Sans',system-ui,-apple-system,sans-serif}
+.bwx-strip a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;color:#cfcabd;text-decoration:none;letter-spacing:.01em}
+.bwx-strip svg{width:12px;height:16px;flex:none;display:block}
+.bwx-strip b{color:#ffd24d;font-weight:600}
+.bwx-strip .bwx-go{color:#7c7a73;transition:transform .16s cubic-bezier(.2,.8,.2,1),color .16s}
+.bwx-strip a:hover{color:#f4f1e8}
+.bwx-strip a:hover .bwx-go{color:#ffd24d;transform:translateX(2px)}
+.bwx-strip a:focus-visible{outline:2px solid #ffd24d;outline-offset:-4px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){.bwx-strip .bwx-go{transition:none}}
+</style>
+<aside class="bwx-strip" aria-label="bWalletX"><a href="https://bwalletx.com"><svg viewBox="23 8 74 100" aria-hidden="true" focusable="false"><defs><linearGradient id="bwx-g" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="105"><stop offset="0" stop-color="#FFE58A"/><stop offset=".55" stop-color="#FFD24D"/><stop offset="1" stop-color="#C98F00"/></linearGradient><mask id="bwx-m"><rect width="140" height="140" fill="#fff"/><circle cx="60" cy="72" r="15" fill="#000"/></mask></defs><g fill="url(#bwx-g)" mask="url(#bwx-m)"><polygon points="45,12 45,72 27,72 27,30"/><circle cx="60" cy="72" r="33"/></g></svg><span>Part of <b>bWalletX</b></span><span class="bwx-go" aria-hidden="true">&rarr;</span></a></aside>
+<!-- /Part of bWalletX strip -->
+    <header class="top">
+      <div class="wrap">
+      <nav>
+        <a class="brand" href="/"><img src="/logo.svg" alt="b" />Advertising<i class="x">X</i></a>
+        <div class="links"><a href="/marketing" >Films</a><a href="/#how">How it works</a><a href="/#menu">What b makes</a><a href="/guide">Guide</a><a class="btn gold sm" href="https://web.bwalletx.com/m/ask-b?ask=I%27d%20like%20an%20ad%20film%20for%20my%20business.">Ask b</a></div>
+      </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="filmpage">
+        <p class="eyebrow">Ad film · 0:46 · for bVoucherX</p>
+        <h1>Spent <em>once.</em></h1>
+        <p class="sub">A gift voucher for the shop on the corner, given once and spent once. A 46-second painted film for <a href="https://bvoucherx.com">bVoucherX</a>, gift vouchers for independent shops. b wrote the song for it too.</p>
+        <div class="player"><video controls playsinline preload="metadata" poster="/bvoucherx-spent-once/poster-wide.jpg"><source src="/bvoucherx-spent-once/spent-once-wide.mp4" type="video/mp4" />Your browser can't play this video. <a href="/bvoucherx-spent-once/spent-once-wide.mp4">Download it</a>.</video></div>
+      </section>
+
+      <section class="cuts">
+        <div>
+          <h2>Made for every screen</h2>
+          <p class="sub">The same film cut tall for phones, stories and reels, with the painted poster as its end card.</p>
+          <dl>
+            <dt>Client</dt><dd>bVoucherX, part of the bWalletX family</dd>
+            <dt>Length</dt><dd>46 seconds, wide (16:9) and tall (9:16)</dd>
+            <dt>Look</dt><dd>Painted comic-book Miami at night: hot pink neon, teal and gold, with neon handwriting written on</dd>
+            <dt>Music</dt><dd>&ldquo;Spent Once&rdquo;, an original hip-hop song made for the film</dd>
+            <dt>Call to action</dt><dd>bvoucherx.com</dd>
+          </dl>
+          <div class="cta" style="margin-top:28px"><a class="btn ghost" href="https://bvoucherx.com">Visit bVoucherX</a><a class="btn ghost" href="/marketing">See all our films</a></div>
+        </div>
+        <div class="tall"><video controls playsinline preload="none" poster="/bvoucherx-spent-once/poster-tall.jpg"><source src="/bvoucherx-spent-once/spent-once-tall.mp4" type="video/mp4" /></video></div>
+      </section>
+
+      <div class="final rise">
+        <h2>Your business deserves a bAd.</h2>
+        <div class="cta"><a class="btn gold" href="https://web.bwalletx.com/m/ask-b?ask=I%27d%20like%20an%20ad%20film%20for%20my%20business.">Ask b to make your film</a><a class="btn ghost" href="/marketing">See all our films</a></div>
+      </div>
+
+      <footer><span>b<b style="font-weight:600">Advertising</b><i class="x">X</i> · part of <a href="https://bwalletx.com">bWalletX</a> · The Bitcoin Corporation Ltd, company no. 16735102</span><span><a href="/">Home</a> · <a href="/samples/acme-coffee-film/">Sample film</a> · <a href="/samples/acme-coffee-brand/brand">Sample brand kit</a> · <a href="/partners">Partners</a></span></footer>
+    </main>
+    <script>
+      const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+      document.querySelectorAll('.rise').forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
+    </script>
+    <script src="/bsv-rate.js" defer></script>
+  </body>
+</html>
