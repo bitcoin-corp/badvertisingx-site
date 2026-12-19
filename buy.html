@@ -526,7 +526,7 @@
         $('signin').hidden = on; $('acct').hidden = !on; $('s6').hidden = !on;
         $('who').textContent = on ? session.identityKey.slice(0, 8) + '…' + session.identityKey.slice(-4) : '';
         $('hdrConnect').textContent = on ? '● ' + $('who').textContent : 'Connect';
-        if (on) loadCamps(); render(); filmLoad();
+        if (on) loadCamps(); render(); filmAccount(); filmLoad();
       }
       // Feedback the moment it is clicked; hover/focus wakes a sleeping extension worker (prewarm).
       const busyBtn = (b) => { const was = b.textContent; b.disabled = true; b.textContent = 'Opening your wallet…'; return () => { b.disabled = false; if (b.textContent !== was && !session) b.textContent = was; }; };
@@ -540,7 +540,10 @@
         const done = busyBtn($('hdrConnect'));
         try { await signIn($('hdrConnect')); } catch (e) { alert(say(e)); } finally { done(); }
       };
-      $('out').onclick = () => { session = null; tok.set(null); saved = null; $('saved').innerHTML = ''; wallet = null; film = null; filmPending = null; resetPay(); showAcct(); };
+      $('out').onclick = () => {
+        if (filmPaying) return; // a film payment is on its way: signing out now could lose track of it
+        session = null; tok.set(null); saved = null; $('saved').innerHTML = ''; wallet = null; filmReset(); resetPay(); showAcct();
+      };
 
       // Save campaign: create (once per brief + draft kind), then upload the picked still + loop. Re-saving re-posts the creative.
       let saved = null; // { id, sig, priceUsd, listUsd }
@@ -643,9 +646,22 @@
       const EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
       const TEXT = ['brand', 'product', 'one_liner', 'cta_text', 'cta_url', 'audience', 'tone', 'ideas'];
       const MADE = { queued: 'Paid. b is making your film.', running: 'Paid. b is making your film.', review: 'Paid. b is checking your film.', done: 'Your film is finished.', failed: 'Something went wrong making your film. Message us on bChatX.', cancelled: 'This order was cancelled.' };
+      // The draft on this device: { identityKey, id, text }. text never holds the consent tick.
       const fstore = { get() { try { return JSON.parse(localStorage.getItem(FKEY) || 'null') || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(FKEY, JSON.stringify(v)); } catch {} } };
+      // A film payment the wallet sent whose /paid answer we have not had yet, per account, until /paid succeeds:
+      // { [identityKey]: { campaignId, filmId, quoteId, beefHex | txid } }. Survives sign-out and reloads.
+      const PKEY = 'bads-film-pay-v1';
+      const fpay = {
+        all() { try { return JSON.parse(localStorage.getItem(PKEY) || 'null') || {}; } catch { return {}; } },
+        get() { const p = session ? fpay.all()[session.identityKey] : null; return p && p.campaignId && p.quoteId ? p : null; },
+        set(v) { const a = fpay.all(); a[v.identityKey] = v; try { localStorage.setItem(PKEY, JSON.stringify(a)); } catch {} },
+        clear(identityKey) { const a = fpay.all(); delete a[identityKey]; try { Object.keys(a).length ? localStorage.setItem(PKEY, JSON.stringify(a)) : localStorage.removeItem(PKEY); } catch {} },
+      };
+      const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+      const unhex = (h) => (h.match(/../g) || []).map((x) => parseInt(x, 16));
       const ff = $('filmForm');
-      let film = null, filmMaking = null, filmPaying = false, filmPending = null, filmSaveT = null, filmSaving = Promise.resolve(), upSeq = 0;
+      // consentFor: the order the tick was given for ('new' = the order about to be made). It is never stored.
+      let film = null, filmMaking = null, filmPaying = false, filmSaveT = null, filmSaving = Promise.resolve(), upSeq = 0, consentFor = null;
       const ups = []; // uploads running in this tab: { tmp, kind, name, pct, uploadId }
       const names = {}; // uploadId → the file's name (this device only; the server never sees it)
       const fsay = (e) => (e && e.status && e.message ? e.message : say(e));
@@ -661,20 +677,38 @@
       function filmRestoreText(src) {
         for (const k of TEXT) if (typeof src[k] === 'string') ff.elements[k].value = src[k];
         if (src.format === '16:9' || src.format === '9:16') ff.elements.format.value = src.format;
-        if (typeof src.consent === 'boolean') $('filmConsent').checked = src.consent;
         $('ideasCount').textContent = `${ff.elements.ideas.value.length} / 600`;
       }
-      filmRestoreText(fstore.get().text || {});
+      function untick() { $('filmConsent').checked = false; consentFor = null; }
+      // Sign-out or another account: empty the form, untick, forget the text kept on this device.
+      function filmReset() {
+        clearTimeout(filmSaveT); ff.reset(); untick(); film = null; ups.length = 0;
+        $('ideasCount').textContent = '0 / 600'; $('errFilm').textContent = ''; $('errUp').textContent = ''; $('filmGate').textContent = ''; $('filmMsg').hidden = true;
+        const d = fstore.get(); delete d.text; fstore.set(d);
+        filmRender();
+      }
+      // Signed in: a draft kept for another account is wiped; one typed before signing in becomes this account's.
+      function filmAccount() {
+        if (!session) return;
+        const d = fstore.get();
+        if (d.identityKey && d.identityKey !== session.identityKey) { filmReset(); fstore.set({}); return; }
+        if (!d.identityKey && d.text) fstore.set({ text: d.text, identityKey: session.identityKey });
+      }
+      { const d = fstore.get(); if (!d.identityKey || (session && d.identityKey === session.identityKey)) filmRestoreText(d.text || {}); }
+      $('filmConsent').checked = false; // never carried over from an earlier visit (some browsers restore form state)
 
       // The order on the server: made on the first upload or the first pay, then reloaded on every visit.
       async function filmLoad() {
         await pricesReady;
         const id = FILMS_ON && filmMine();
-        if (!id || (film && film.id === id)) { filmRender(); return; }
-        try { film = await buyer(`/films/${encodeURIComponent(id)}`); filmRestoreText({ ...film.brief, format: film.format }); }
+        if (!id || (film && film.id === id)) { filmRender(); filmRecheck(); return; }
+        try { film = await buyer(`/films/${encodeURIComponent(id)}`); filmRestoreText({ ...film.brief, format: film.format }); if (consentFor !== id) untick(); }
         catch (e) { if (e.status === 404) { const d = fstore.get(); delete d.id; fstore.set(d); } film = null; }
         filmRender();
+        filmRecheck();
       }
+      // A payment sent on an earlier visit whose answer never came: check it again (posting it twice is safe).
+      function filmRecheck() { if (FILMS_ON && fpay.get() && !filmPaying && CHECKOUT_ON) $('filmPay').onclick(); }
       function filmEnsure() {
         if (film && film.editable) return Promise.resolve(film.id);
         return filmMaking || (filmMaking = (async () => {
@@ -684,6 +718,7 @@
             if (mine) { await filmLoad(); if (film && film.editable) return film.id; }
             const o = await buyer('/films', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ format: ff.elements.format.value }) });
             fstore.set({ ...fstore.get(), id: o.id, identityKey: session.identityKey });
+            if (consentFor === 'new') consentFor = o.id; else untick();
             film = { id: o.id, campaignId: o.campaignId, status: 'draft', made: 'draft', editable: true, priceUsd: o.priceUsd, uploads: [], brief: {}, gate: { ok: false } };
             await filmSave(true);
             return o.id;
@@ -694,11 +729,11 @@
       // Brief: kept on this device as you type, sent to the order a moment later (or at once before paying).
       function filmSave(now) {
         clearTimeout(filmSaveT);
-        fstore.set({ ...fstore.get(), text: { ...filmText(), consent: $('filmConsent').checked } });
+        { const d = fstore.get(); fstore.set({ ...d, identityKey: d.identityKey || (session && session.identityKey) || undefined, text: filmText() }); }
         if (!film || !film.editable) { filmRender(); return Promise.resolve(); }
         const go = () => (filmSaving = filmSaving.catch(() => {}).then(async () => {
           try { film = await buyer(`/films/${encodeURIComponent(film.id)}/brief`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...filmText(), consent: $('filmConsent').checked }) }); $('errFilm').textContent = ''; }
-          catch (e) { $('errFilm').textContent = fsay(e); if (e.code === 'not_draft' || e.code === 'order_closed') { film = null; await filmLoad(); } throw e; }
+          catch (e) { $('errFilm').textContent = fsay(e); if (e.code === 'not_draft' || e.code === 'order_closed') { film = null; untick(); await filmLoad(); } throw e; }
           finally { filmRender(); }
         }));
         if (now) return go();
@@ -706,7 +741,7 @@
       }
       ff.addEventListener('input', () => { $('ideasCount').textContent = `${ff.elements.ideas.value.length} / 600`; filmSave(); });
       ff.addEventListener('change', () => filmSave());
-      $('filmConsent').onchange = () => filmSave();
+      $('filmConsent').onchange = () => { consentFor = $('filmConsent').checked ? (film && film.editable ? film.id : 'new') : null; filmSave(); };
 
       // Uploads: ask for a one-time link, send the file there with a progress bar, then have it checked.
       const typeOf = (f) => f.type || EXT[(f.name.split('.').pop() || '').toLowerCase()] || '';
@@ -738,7 +773,7 @@
             catch (e) { if (e.status === 409 && e.code === 'not_uploaded' && i < 3) { await wait(1500); continue; } throw e; }
           }
         } catch (e) { $('errUp').textContent = `${file.name}: ${fsay(e)}`; }
-        finally { ups.splice(ups.indexOf(job), 1); filmRender(); }
+        finally { const i = ups.indexOf(job); if (i >= 0) ups.splice(i, 1); filmRender(); }
       }
       async function unload(uploadId) {
         $('errUp').textContent = '';
@@ -755,7 +790,7 @@
         if ($('film').hidden) return;
         const shut = film && (!film.editable || film.status === 'ended' || film.status === 'rejected');
         $('filmShut').hidden = !shut; $('filmOpen').hidden = !!shut;
-        if (shut) $('filmState').textContent = film.status === 'ended' || film.status === 'rejected' ? 'This film order is closed.' : MADE[film.made] || 'Paid.';
+        if (shut) $('filmState').textContent = (film.status === 'ended' || film.status === 'rejected' ? 'This film order is closed.' : MADE[film.made] || 'Paid.') + (fpay.get() ? ' A payment from this wallet is still waiting to be confirmed: it is checked again each time you open this page.' : '');
         const edit = !film || film.editable;
         for (const [kind, k] of Object.entries(KINDS)) {
           const mine = film ? film.uploads.filter((u) => u.kind === kind && !ups.some((x) => x.uploadId === u.id)) : [];
@@ -767,39 +802,54 @@
         const paidWaiting = film && film.status === 'paid' && film.made === 'draft';
         $('filmGate').textContent = film && film.gate && !film.gate.ok && film.gate.error ? (paidWaiting ? `Paid. ${film.gate.error} Fix it above and b starts by itself.` : film.gate.error) : '';
         const ready = ff.checkValidity() && $('filmConsent').checked && !ups.length;
+        const pend = fpay.get();
+        $('out').disabled = filmPaying;
         const price = film && film.priceUsd != null ? usd(film.priceUsd) : $('filmPrice').textContent;
         const btn = $('filmPay');
-        btn.hidden = !!paidWaiting;
-        btn.textContent = filmPaying ? 'Paying…' : filmPending ? 'Check payment again' : `Pay ${price} with your wallet`;
-        btn.disabled = filmPaying || (!filmPending && (!CHECKOUT_ON || !ready));
+        btn.hidden = !!paidWaiting && !pend;
+        btn.textContent = filmPaying ? 'Paying…' : pend ? 'Check payment again' : `Pay ${price} with your wallet`;
+        btn.disabled = filmPaying || (!pend && (!CHECKOUT_ON || !ready));
       }
 
       // Pay: save the brief, get the price in sats, the wallet pays it, then /paid starts the film.
-      async function filmSendPaid(body) {
+      // Uses the stored payment's own campaign, never the page's current order. Cleared only once /paid answers yes
+      // (or says the order is closed, which comes with the refund message).
+      async function filmSendPaid(p) {
+        const body = p.beefHex ? { quoteId: p.quoteId, beef: unhex(p.beefHex) } : { quoteId: p.quoteId, txid: p.txid };
         for (let i = 0; ; i++) {
-          try { return await buyer(`/campaigns/${encodeURIComponent(film.campaignId)}/paid`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
-          catch (e) { if (e.status === 409 && e.code === 'not_seen' && i < 5) { await wait(1500 * 2 ** i); continue; } throw e; }
+          try {
+            const res = await buyer(`/campaigns/${encodeURIComponent(p.campaignId)}/paid`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+            fpay.clear(p.identityKey); return res;
+          } catch (e) {
+            if (e.status === 409 && e.code === 'not_seen' && i < 5) { await wait(1500 * 2 ** i); continue; }
+            if (e.code === 'order_closed') fpay.clear(p.identityKey);
+            throw e;
+          }
         }
       }
-      async function filmDone(res) {
-        const id = film.id; film = null;
+      async function filmDone(res, id) {
+        film = null;
         try { film = await buyer(`/films/${encodeURIComponent(id)}`); } catch {}
         $('filmMsg').hidden = false;
         $('filmMsg').innerHTML = res && res.queued === false ? `<b>Paid.</b> <span class="small">${esc(res.error || '')} Fix it above and b starts by itself.</span>` : '<b>Paid. b is making your film.</b><br><span class="small">Its status shows in My campaigns.</span>';
         loadCamps(); filmRender();
       }
-      $('filmNew').onclick = () => { const d = fstore.get(); delete d.id; fstore.set(d); film = null; $('filmMsg').hidden = true; filmRender(); };
+      $('filmNew').onclick = () => { const d = fstore.get(); delete d.id; fstore.set(d); film = null; untick(); $('filmMsg').hidden = true; filmRender(); };
       $('filmPay').onclick = async () => {
         if (filmPaying || !CHECKOUT_ON) return;
         filmPaying = true; $('errFilm').textContent = ''; filmRender();
         try {
-          if (filmPending) { const res = await filmSendPaid(filmPending); filmPending = null; await filmDone(res); return; }
+          const was = fpay.get();
+          if (was) { const res = await filmSendPaid(was); await filmDone(res, was.filmId); return; }
           await filmEnsure(); await filmSave(true);
           if (!film.gate.ok) throw new Error(film.gate.error || 'The brief is not ready yet.');
           const q = await buyer(`/campaigns/${encodeURIComponent(film.campaignId)}/checkout`, { method: 'POST' });
-          if (q.free) { await filmDone({ queued: true }); return; }
+          if (q.free) { await filmDone({ queued: true }, film.id); return; }
           $('filmPayNote').textContent = `${usd(q.priceUsd)} = ${sats(q.priceSats)}. Approve it in your wallet.`;
           if (!wallet) { const m = window.bWalletXConnect.pairingModal(); try { wallet = (await window.bWalletXConnect.connectBwalletX({ pairing: m })).wallet; } finally { try { m.close(); } catch {} } }
+          // Never a second payment while one for this account is still unconfirmed (it may be in another tab).
+          if (fpay.get()) throw new Error('A payment is still waiting to be confirmed. Press the button again to re-check it.');
+          const order = { identityKey: session.identityKey, campaignId: film.campaignId, filmId: film.id, quoteId: q.quoteId };
           let r;
           try {
             r = await wallet.createAction({ description: `bAd film ${film.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds' })), options: { randomizeOutputs: false } });
@@ -808,11 +858,11 @@
             throw new Error('Payment cancelled in your wallet. Nothing was sent.');
           }
           if (!r || (!r.tx && !r.txid)) throw new Error('Your wallet did not return a payment. Nothing was sent.');
-          filmPending = r.tx ? { quoteId: q.quoteId, beef: Array.from(r.tx) } : { quoteId: q.quoteId, txid: r.txid };
-          const res = await filmSendPaid(filmPending); filmPending = null; await filmDone(res);
+          const sent = r.tx ? { ...order, beefHex: hex(r.tx) } : { ...order, txid: r.txid };
+          fpay.set(sent);
+          const res = await filmSendPaid(sent); await filmDone(res, sent.filmId);
         } catch (e) {
-          if (e && e.code === 'order_closed') filmPending = null; // the server has the payment on record: the message says what to do
-          $('errFilm').textContent = filmPending ? `Your payment was sent but is not confirmed yet (${fsay(e)}). Press the button again to re-check. You will not be charged twice.` : fsay(e);
+          $('errFilm').textContent = fpay.get() ? `Your payment was sent but is not confirmed yet (${fsay(e)}). Press the button again to re-check. You will not be charged twice.` : fsay(e);
         } finally { filmPaying = false; filmRender(); }
       };
 
