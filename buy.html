@@ -247,6 +247,9 @@
 
       <section class="step" id="s6" hidden>
         <h2><span>6</span>My campaigns</h2>
+        <div id="adWait" hidden><p>A payment from this wallet is still waiting to be confirmed. You don’t need to pay again. <button type="button" class="ln" id="adCheck">Check payment again</button></p></div>
+        <p class="err" id="adWaitErr"></p>
+        <p id="adWaitMsg" hidden><b>Paid. Your bAd is in review.</b></p>
         <ul class="camps" id="camps"><li class="small">Loading…</li></ul>
       </section>
     </main>
@@ -526,7 +529,7 @@
         $('signin').hidden = on; $('acct').hidden = !on; $('s6').hidden = !on;
         $('who').textContent = on ? session.identityKey.slice(0, 8) + '…' + session.identityKey.slice(-4) : '';
         $('hdrConnect').textContent = on ? '● ' + $('who').textContent : 'Connect';
-        if (on) loadCamps(); render(); filmAccount(); filmLoad();
+        if (on) loadCamps(); render(); filmAccount(); filmLoad(); adRecheck();
       }
       // Feedback the moment it is clicked; hover/focus wakes a sleeping extension worker (prewarm).
       const busyBtn = (b) => { const was = b.textContent; b.disabled = true; b.textContent = 'Opening your wallet…'; return () => { b.disabled = false; if (b.textContent !== was && !session) b.textContent = was; }; };
@@ -541,7 +544,7 @@
         try { await signIn($('hdrConnect')); } catch (e) { alert(say(e)); } finally { done(); }
       };
       $('out').onclick = () => {
-        if (filmPaying) return; // a film payment is on its way: signing out now could lose track of it
+        if (filmPaying || paying) return; // a payment is on its way: signing out now could lose track of it
         session = null; tok.set(null); saved = null; $('saved').innerHTML = ''; wallet = null; filmReset(); resetPay(); showAcct();
       };
 
@@ -575,17 +578,64 @@
 
       // Checkout (behind CHECKOUT_ON): quote → buyer's BRC-100 wallet pays the exact outputs → send the BEEF to /paid.
       // createAction is never retried automatically (no double-pay); only /paid is retried.
-      let quote = null, paying = false, paid = false, tick = null, pending = null; // pending = a sent payment awaiting /paid
+      let quote = null, paying = false, paid = false, tick = null;
       const sats = (n) => Number(n).toLocaleString() + ' sats';
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      function resetPay() { if (pending) return; quote = null; paid = false; clearInterval(tick); $('quote').hidden = true; $('paidMsg').hidden = true; $('errPay').textContent = ''; payUi(); }
+      const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+      const unhex = (h) => (h.match(/../g) || []).map((x) => parseInt(x, 16));
+      // Payments the wallet sent whose /paid answer we have not had yet, one per account, until /paid settles them:
+      // { [identityKey]: { campaignId, quoteId, beefHex | txid, … } }. Survives sign-out and reloads (or this visit only, if the browser keeps nothing).
+      function payStore(key) {
+        let here = {};
+        const all = () => { try { return { ...here, ...(JSON.parse(localStorage.getItem(key) || 'null') || {}) }; } catch { return { ...here }; } };
+        const put = (a) => { here = {}; try { Object.keys(a).length ? localStorage.setItem(key, JSON.stringify(a)) : localStorage.removeItem(key); } catch { here = a; } };
+        return {
+          get() { const p = session ? all()[session.identityKey] : null; return p && p.campaignId && p.quoteId ? p : null; },
+          set(v) { put({ ...all(), [v.identityKey]: v }); },
+          clear(identityKey) { const a = all(); delete a[identityKey]; put(a); },
+        };
+      }
+      const apay = payStore('bads-ad-pay-v1'), fpay = payStore('bads-film-pay-v1');
+      // Refused, and it took no money: forget it, so this browser can order again.
+      const NOT_TAKEN = ['refused', 'non_final', 'bad_beef', 'bad_tx', 'txid_mismatch'];
+      // It won't pay for this order, but the money may have gone: kept, with its id shown, until the buyer clears it.
+      const NEEDS_US = ['expired', 'short_late', 'replay', 'quote_paid', 'wrong_amount', 'no_quote'];
+      // The wallet returns Atomic BEEF: four marker bytes, then the transaction id, back to front.
+      const payId = (p) => p.txid || (/^01010101/.test(p.beefHex || '') ? p.beefHex.slice(8, 72).match(/../g).reverse().join('') : '');
+      // Send a payment to its own order, never the page's current one. Sending the same one twice is safe.
+      async function postPaid(store, p) {
+        const body = p.beefHex ? { quoteId: p.quoteId, beef: unhex(p.beefHex) } : { quoteId: p.quoteId, txid: p.txid };
+        for (let i = 0; ; i++) {
+          try {
+            const res = await buyer(`/campaigns/${encodeURIComponent(p.campaignId)}/paid`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+            store.clear(p.identityKey); return res;
+          } catch (e) {
+            if (e.status === 409 && e.code === 'not_seen' && i < 5) { await wait(1500 * 2 ** i); continue; }
+            if (e.code === 'order_closed' || NOT_TAKEN.includes(e.code)) store.clear(p.identityKey);
+            throw e;
+          }
+        }
+      }
+      // What to say when paying or checking failed.
+      function payFailed(els, store, e, redraw) {
+        const p = store.get(), text = e && e.status && e.message ? e.message : say(e);
+        for (const el of els) {
+          el.textContent = !p ? say(e) : NEEDS_US.includes(e.code) ? `${text} Payment id: ${payId(p) || 'see bWalletX'}. ` : `Your payment was sent but is not confirmed yet (${text}). Press the button again to re-check. You will not be charged twice.`;
+          if (!p || !NEEDS_US.includes(e.code)) continue;
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'ln'; b.textContent = 'I’ve kept the id. Clear this payment';
+          b.onclick = () => { store.clear(p.identityKey); for (const x of els) x.textContent = ''; redraw(); };
+          el.append(b);
+        }
+      }
+      function resetPay() { if (apay.get()) { payUi(); return; } quote = null; paid = false; clearInterval(tick); $('quote').hidden = true; $('paidMsg').hidden = true; $('errPay').textContent = ''; $('adWaitErr').textContent = ''; $('adWaitMsg').hidden = true; payUi(); }
       function payUi() {
-        const btn = $('payBtn'), ok = $('policyOk').checked;
+        const btn = $('payBtn'), ok = $('policyOk').checked, pend = apay.get();
+        $('adWait').hidden = !pend; $('adCheck').disabled = paying; $('out').disabled = paying || filmPaying;
         if (!CHECKOUT_ON) { btn.textContent = 'Checkout opens soon'; btn.disabled = true; return; }
         $('payNote').textContent = 'Your wallet shows the exact amount before anything is sent.';
         const price = saved ? usd(saved.priceUsd) : '';
-        btn.textContent = paying ? 'Paying…' : paid ? 'Paid' : pending ? 'Check payment again' : saved ? `Pay ${price} with your wallet` : 'Save your campaign first';
-        btn.disabled = paying || paid || !saved || (!ok && !pending);
+        btn.textContent = paying ? 'Paying…' : pend ? 'Check payment again' : paid ? 'Paid' : saved ? `Pay ${price} with your wallet` : 'Save your campaign first';
+        btn.disabled = paying || (!pend && (paid || !saved || !ok));
       }
       function showQuote() {
         clearInterval(tick);
@@ -603,22 +653,22 @@
         if (q.free) return q;
         quote = q; showQuote(); return q;
       }
-      async function sendPaid(body) {
-        for (let i = 0; ; i++) {
-          try { return await buyer(`/campaigns/${encodeURIComponent(saved.id)}/paid`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
-          catch (e) { if (e.status === 409 && e.code === 'not_seen' && i < 5) { await wait(1500 * 2 ** i); continue; } throw e; }
-        }
+      function done(id) {
+        if (saved && saved.id === id) { paid = true; clearInterval(tick); $('quote').hidden = true; $('paidMsg').hidden = false; } else $('adWaitMsg').hidden = false;
+        loadCamps();
       }
-      function done() { paid = true; clearInterval(tick); $('quote').hidden = true; $('paidMsg').hidden = false; loadCamps(); }
       $('policyOk').onchange = payUi;
       $('payBtn').onclick = async () => {
-        if (!CHECKOUT_ON || paying || paid || !saved || !$('policyOk').checked) return;
-        paying = true; payUi(); $('errPay').textContent = '';
+        const was = apay.get();
+        if (!CHECKOUT_ON || paying || (!was && (paid || !saved || !$('policyOk').checked))) return;
+        paying = true; payUi(); $('errPay').textContent = ''; $('adWaitErr').textContent = '';
         try {
-          if (pending) { await sendPaid(pending); pending = null; done(); return; } // wallet already paid: only re-check
-          if (!quote || Date.parse(quote.expiresAt) < Date.now() + 15e3) { const q = await getQuote(); if (q.free) { done(); return; } }
+          if (was) { await postPaid(apay, was); done(was.campaignId); return; } // wallet already paid: only re-check
+          if (!quote || Date.parse(quote.expiresAt) < Date.now() + 15e3) { const q = await getQuote(); if (q.free) { done(saved.id); return; } }
           if (!wallet) { const m = window.bWalletXConnect.pairingModal(); try { wallet = (await window.bWalletXConnect.connectBwalletX({ pairing: m })).wallet; } finally { try { m.close(); } catch {} } }
-          const q = quote;
+          // Never a second payment while one for this account is still unconfirmed (it may be in another tab).
+          if (apay.get()) throw new Error('A payment is still waiting to be confirmed.');
+          const q = quote, order = { identityKey: session.identityKey, campaignId: saved.id, quoteId: q.quoteId };
           let r;
           try {
             r = await wallet.createAction({ description: `bAds campaign ${saved.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds payment' })), options: { randomizeOutputs: false } });
@@ -628,12 +678,15 @@
             throw Object.assign(new Error('Payment cancelled in your wallet. Nothing was sent.'), { refused: true });
           }
           if (!r || (!r.tx && !r.txid)) throw new Error('Your wallet did not return a payment. Nothing was sent.');
-          pending = r.tx ? { quoteId: q.quoteId, beef: Array.from(r.tx) } : { quoteId: q.quoteId, txid: r.txid };
-          await sendPaid(pending); pending = null; done();
-        } catch (e) {
-          $('errPay').textContent = pending ? `Your payment was sent but is not confirmed yet (${say(e)}). Press the button again to re-check. You will not be charged twice.` : say(e);
-        } finally { paying = false; payUi(); }
+          const sent = r.tx ? { ...order, beefHex: hex(r.tx) } : { ...order, txid: r.txid };
+          apay.set(sent);
+          await postPaid(apay, sent); done(sent.campaignId);
+        } catch (e) { payFailed([$('errPay'), $('adWaitErr')], apay, e, payUi); }
+        finally { paying = false; payUi(); }
       };
+      $('adCheck').onclick = () => $('payBtn').onclick();
+      // A payment sent on an earlier visit whose answer never came: check it again.
+      function adRecheck() { payUi(); if (apay.get() && !paying && CHECKOUT_ON) $('payBtn').onclick(); }
 
       // Ad film order (shown only while the API says films are on). The brief and files belong to one order on
       // bChatX; files go straight from this browser to storage through one-time upload links, then are checked.
@@ -648,17 +701,6 @@
       const MADE = { queued: 'Paid. b is making your film.', running: 'Paid. b is making your film.', review: 'Paid. b is checking your film.', done: 'Your film is finished.', failed: 'Something went wrong making your film. Message us on bChatX.', cancelled: 'This order was cancelled.' };
       // The draft on this device: { identityKey, id, text }. text never holds the consent tick.
       const fstore = { get() { try { return JSON.parse(localStorage.getItem(FKEY) || 'null') || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(FKEY, JSON.stringify(v)); } catch {} } };
-      // A film payment the wallet sent whose /paid answer we have not had yet, per account, until /paid succeeds:
-      // { [identityKey]: { campaignId, filmId, quoteId, beefHex | txid } }. Survives sign-out and reloads.
-      const PKEY = 'bads-film-pay-v1';
-      const fpay = {
-        all() { try { return JSON.parse(localStorage.getItem(PKEY) || 'null') || {}; } catch { return {}; } },
-        get() { const p = session ? fpay.all()[session.identityKey] : null; return p && p.campaignId && p.quoteId ? p : null; },
-        set(v) { const a = fpay.all(); a[v.identityKey] = v; try { localStorage.setItem(PKEY, JSON.stringify(a)); } catch {} },
-        clear(identityKey) { const a = fpay.all(); delete a[identityKey]; try { Object.keys(a).length ? localStorage.setItem(PKEY, JSON.stringify(a)) : localStorage.removeItem(PKEY); } catch {} },
-      };
-      const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
-      const unhex = (h) => (h.match(/../g) || []).map((x) => parseInt(x, 16));
       const ff = $('filmForm');
       // consentFor: the order the tick was given for ('new' = the order about to be made). It is never stored.
       let film = null, filmMaking = null, filmPaying = false, filmSaveT = null, filmSaving = Promise.resolve(), upSeq = 0, consentFor = null;
@@ -803,7 +845,7 @@
         $('filmGate').textContent = film && film.gate && !film.gate.ok && film.gate.error ? (paidWaiting ? `Paid. ${film.gate.error} Fix it above and b starts by itself.` : film.gate.error) : '';
         const ready = ff.checkValidity() && $('filmConsent').checked && !ups.length;
         const pend = fpay.get();
-        $('out').disabled = filmPaying;
+        $('out').disabled = filmPaying || paying;
         const price = film && film.priceUsd != null ? usd(film.priceUsd) : $('filmPrice').textContent;
         const btn = $('filmPay');
         btn.hidden = !!paidWaiting && !pend;
@@ -812,21 +854,6 @@
       }
 
       // Pay: save the brief, get the price in sats, the wallet pays it, then /paid starts the film.
-      // Uses the stored payment's own campaign, never the page's current order. Cleared only once /paid answers yes
-      // (or says the order is closed, which comes with the refund message).
-      async function filmSendPaid(p) {
-        const body = p.beefHex ? { quoteId: p.quoteId, beef: unhex(p.beefHex) } : { quoteId: p.quoteId, txid: p.txid };
-        for (let i = 0; ; i++) {
-          try {
-            const res = await buyer(`/campaigns/${encodeURIComponent(p.campaignId)}/paid`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-            fpay.clear(p.identityKey); return res;
-          } catch (e) {
-            if (e.status === 409 && e.code === 'not_seen' && i < 5) { await wait(1500 * 2 ** i); continue; }
-            if (e.code === 'order_closed') fpay.clear(p.identityKey);
-            throw e;
-          }
-        }
-      }
       async function filmDone(res, id) {
         film = null;
         try { film = await buyer(`/films/${encodeURIComponent(id)}`); } catch {}
@@ -840,7 +867,7 @@
         filmPaying = true; $('errFilm').textContent = ''; filmRender();
         try {
           const was = fpay.get();
-          if (was) { const res = await filmSendPaid(was); await filmDone(res, was.filmId); return; }
+          if (was) { const res = await postPaid(fpay, was); await filmDone(res, was.filmId); return; }
           await filmEnsure(); await filmSave(true);
           if (!film.gate.ok) throw new Error(film.gate.error || 'The brief is not ready yet.');
           const q = await buyer(`/campaigns/${encodeURIComponent(film.campaignId)}/checkout`, { method: 'POST' });
@@ -860,9 +887,9 @@
           if (!r || (!r.tx && !r.txid)) throw new Error('Your wallet did not return a payment. Nothing was sent.');
           const sent = r.tx ? { ...order, beefHex: hex(r.tx) } : { ...order, txid: r.txid };
           fpay.set(sent);
-          const res = await filmSendPaid(sent); await filmDone(res, sent.filmId);
+          const res = await postPaid(fpay, sent); await filmDone(res, sent.filmId);
         } catch (e) {
-          $('errFilm').textContent = fpay.get() ? `Your payment was sent but is not confirmed yet (${fsay(e)}). Press the button again to re-check. You will not be charged twice.` : fsay(e);
+          payFailed([$('errFilm')], fpay, e, filmRender);
         } finally { filmPaying = false; filmRender(); }
       };
 
