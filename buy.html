@@ -618,14 +618,16 @@
       // What to say when paying or checking failed. The id is always shown: it is what Ask b needs. A payment that is still saved can be cleared
       // when the answer won't change, or when it has waited an hour, so it can't stop this browser from ordering again.
       function payFailed(els, store, e, redraw) {
-        const p = store.get(), sent = p || e.payment, text = e && e.status && e.message ? e.message : say(e), id = sent ? ` Payment id: ${payId(sent) || 'see bWalletX'}.` : '';
+        // The payment this answer is about. Another tab may have saved its own since: that one isn't ours to show or clear.
+        const same = (x) => x && (!e.payment || x.quoteId === e.payment.quoteId), kept = store.get(), p = same(kept) ? kept : null, sent = e.payment || p, text = e && e.status && e.message ? e.message : say(e), id = sent ? ` Payment id: ${payId(sent) || 'see bWalletX'}.` : '';
         const final = p && e.status >= 400 && e.status < 500 && ![401, 429].includes(e.status) && e.code !== 'not_seen';
         const old = p && !(Date.now() - p.at < 3600e3);
         for (const el of els) {
           el.textContent = !p ? (sent ? text + id : say(e)) : final ? `${text}${id} ` : `Your payment was sent but is not confirmed yet (${text}). Press the button again to re-check. You will not be charged twice.${id} ${old ? 'Check bWalletX first: if the payment isn’t there, you can clear it. ' : ''}`;
           if (!final && !old) continue;
           const b = document.createElement('button'); b.type = 'button'; b.className = 'ln'; b.textContent = 'I’ve kept the id. Clear this payment';
-          b.onclick = () => { store.clear(p.identityKey); for (const x of els) x.textContent = ''; redraw(); };
+          // The price goes with it: it may already be paid, and paying it again would buy nothing.
+          b.onclick = () => { if (same(store.get())) store.clear(p.identityKey); if (store === apay) { quote = null; clearInterval(tick); $('quote').hidden = true; } for (const x of els) x.textContent = ''; redraw(); };
           el.append(b);
         }
       }
