@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your ad film · bAdvertisingX</title>
+    <link rel="canonical" href="https://badvertisingx.com/film-order" />
+    <meta name="description" content="Follow your ad film order, then watch and download it." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://badvertisingx.com/film-order" />
+    <meta property="og:site_name" content="bAdvertisingX" />
+    <meta property="og:title" content="bAdvertisingX · Your ad film" />
+    <meta property="og:description" content="Follow your order, then watch and download your film." />
+    <meta property="og:image" content="https://badvertisingx.com/og-badvertisingx-v2.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://badvertisingx.com/og-badvertisingx-v2.jpg" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap" />
+    <style>
+      /* bAdvertisingX film order: where it stands, then the film (28 Dec 2026). Same house look as index.html. */
+      :root { --bg: #000; --fg: #f1ead9; --mute: #9a958a; --gold: #f5b800; --gold-hi: #ffd24d; --x: #b44dff; --line: #ffffff1f; color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: 'IBM Plex Sans', system-ui, sans-serif; overflow-x: clip; }
+      header { display: flex; align-items: center; justify-content: space-between; max-width: 760px; margin: 0 auto; padding: 18px 16px; }
+      header a.home { display: flex; align-items: center; gap: 4px; color: var(--fg); text-decoration: none; font: 700 1.3rem 'Space Grotesk', sans-serif; letter-spacing: -.03em; }
+      header a.home img { height: 1.15em; }
+      header a.home i { font-style: normal; color: var(--x); }
+      #who { font: 500 .8rem 'IBM Plex Mono', monospace; color: var(--mute); }
+      main { max-width: 760px; margin: 0 auto; padding: 8px 16px 60px; }
+      h1 { font: 700 clamp(2rem, 6vw, 3rem) / 1.05 'Space Grotesk', sans-serif; letter-spacing: -.04em; margin: 24px 0 10px; }
+      h2 { font: 700 1.4rem 'Space Grotesk', sans-serif; letter-spacing: -.02em; margin: 40px 0 12px; }
+      p { line-height: 1.65; color: #cfc6b0; }
+      .go { display: inline-block; border: 0; cursor: pointer; padding: 15px 30px; border-radius: 999px; background: linear-gradient(180deg, #ffd24d, #f5b800); color: #0b0a08; font: 700 1rem 'Space Grotesk', sans-serif; box-shadow: 0 12px 40px rgba(245,184,0,.3); }
+      .go:disabled { opacity: .55; cursor: default; }
+      .ln { background: none; border: 1px solid #ffffff66; color: #fff; border-radius: 999px; padding: 9px 16px; font: 500 .78rem 'Space Grotesk', sans-serif; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+      .small { font-size: .85rem; color: var(--mute); }
+      .err { color: #ff8a80; min-height: 1.2em; }
+      form { display: grid; gap: 14px; }
+      label { display: grid; gap: 6px; font: 500 .9rem 'Space Grotesk', sans-serif; }
+      input, select, textarea { width: 100%; background: #0b0b0d; color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 400 1rem 'IBM Plex Sans', sans-serif; }
+      textarea { min-height: 150px; resize: vertical; }
+      input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold-hi); outline-offset: 1px; }
+      .jobs { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+      .jobs li { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      .jobs b { font-family: 'Space Grotesk', sans-serif; }
+      .tag { font: 600 .72rem 'IBM Plex Mono', monospace; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; background: #ffffff14; color: var(--gold-hi); text-transform: uppercase; align-self: center; }
+      a { color: var(--gold-hi); }
+      article { border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 16px 0; }
+      article h2 { margin: 0 0 6px; }
+      .state { font-size: 1.1rem; color: var(--fg); }
+      .films { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 16px; }
+      .films figure { margin: 0; }
+      .films video, .films img { width: 100%; max-height: 70vh; object-fit: contain; background: #000; border-radius: 12px; display: block; }
+      .films figcaption { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 8px; font: 500 .9rem 'Space Grotesk', sans-serif; }
+      a.ln { text-decoration: none; }
+      dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0 0; } dt { color: var(--mute); } dd { margin: 0; overflow-wrap: anywhere; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="home" href="/"><img src="/logo.svg" alt="b" />Advertising<i>X</i></a>
+      <span><span id="who"></span> <button class="ln" id="out" hidden>Sign out</button></span>
+    </header>
+    <main>
+      <h1>Your ad film</h1>
+      <section id="signin">
+        <p>Sign in with the wallet you ordered with. Only that wallet can see your order and your film.</p>
+        <p><button class="go" id="connect">Sign in with bWalletX</button></p>
+        <p class="err" id="err" role="alert"></p>
+      </section>
+      <section id="orders" aria-live="polite" hidden></section>
+      <p class="small">Something wrong? Write to <a href="mailto:support@bwalletx.com">support@bwalletx.com</a> with your order number.</p>
+    </main>
+
+    <script src="/connect/bwalletx-connect.global.js"></script>
+    <script src="/bwx-phone.js" data-verify="/api/bwalletx/verify"></script>
+    <script>
+      // The same sign-in as /buy (bAds session: a wallet signature for a 1-hour token, kept in this tab only).
+      const API = 'https://www.bchatx.com/api/bads', TKEY = 'bads-session-v1';
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      const tok = {
+        get() { try { const t = JSON.parse(sessionStorage.getItem(TKEY) || 'null'); return t && t.token && Date.parse(t.expiresAt) > Date.now() + 30e3 ? t : null; } catch { return null; } },
+        set(v) { try { v ? sessionStorage.setItem(TKEY, JSON.stringify(v)) : sessionStorage.removeItem(TKEY); } catch {} },
+      };
+      let session = tok.get();
+      async function call(path, opts = {}) {
+        const res = await fetch(API + path, opts), data = await res.json().catch(() => ({}));
+        if (!res.ok) throw Object.assign(new Error(data.error || `Something went wrong (${res.status}). Try again.`), { status: res.status, code: data.code });
+        return data;
+      }
+      async function mine(path, body) {
+        try { return await call(path, { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), headers: { authorization: 'Bearer ' + session.token, ...(body ? { 'content-type': 'application/json' } : {}) } }); }
+        catch (e) { if (e.status === 401) { session = null; tok.set(null); show(); $('err').textContent = 'Your sign-in ran out. Sign in again.'; } throw e; }
+      }
+      $('connect').onclick = async () => {
+        const btn = $('connect'), was = btn.textContent, bwx = window.bWalletXConnect; $('err').textContent = '';
+        if (!bwx || !window.bwxPhone) { $('err').textContent = 'The wallet connector did not load. Refresh and try again.'; return; }
+        btn.disabled = true; btn.textContent = 'Opening your wallet…';
+        let issued = null; const modal = bwx.pairingModal();
+        try {
+          const r = await window.bwxPhone.signIn({
+            challenge: async () => { issued = await call('/session', { method: 'POST' }); return { protocolID: issued.protocolID, keyID: issued.keyID || issued.nonce, message: issued.message, nonce: issued.nonce }; },
+            pairing: modal,
+            onStatus: (st) => { btn.textContent = st === 'pairing' ? 'Scan the QR…' : st === 'finding' ? 'Opening your wallet…' : 'Approve in bWalletX…'; },
+          });
+          const v = await call('/session/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ challenge: issued.challenge, identityKey: r.identityKey, signature: r.signature }) });
+          session = { token: v.token, expiresAt: v.expiresAt || new Date(Date.now() + 3600e3).toISOString(), identityKey: v.identityKey || r.identityKey };
+          tok.set(session); show();
+        } catch (e) { $('err').textContent = e.code === 'RETURNED_IN_ANOTHER_TAB' ? 'bWalletX opened this page in another tab. Carry on there.' : e.code === 'NOT_FOUND' ? 'No wallet found. Open this page in bWalletX or install the extension.' : e.message; }
+        finally { try { modal.close(); } catch {} btn.disabled = false; btn.textContent = was; }
+      };
+      $('out').onclick = () => { session = null; tok.set(null); show(); };
+
+      const refund = (r) => `<dl><dt>You paid</dt><dd>${esc((r.paidSats / 1e8).toFixed(8))} BSV, worth US$${esc(Number(r.paidUsd).toFixed(2))} that day</dd>${r.txid ? `<dt>Sent back</dt><dd>${esc((r.sentSats / 1e8).toFixed(8))} BSV</dd><dt>Transaction</dt><dd><a href="https://whatsonchain.com/tx/${encodeURIComponent(r.txid)}" target="_blank" rel="noopener noreferrer">${esc(r.txid)}</a></dd>` : ''}</dl>`;
+      const filmHtml = (f) => `<figure>${f.kind === 'video' ? `<video src="${esc(f.watch)}" controls playsinline preload="metadata"></video>` : `<img src="${esc(f.watch)}" alt="${esc(f.label)}" />`}<figcaption>${esc(f.label)} <a class="ln" href="${esc(f.download)}">Download</a></figcaption></figure>`;
+      async function order(id, el) {
+        try {
+          const o = await mine(`/films/${encodeURIComponent(id)}`);
+          el.innerHTML = `<h2>${esc((o.brief && o.brief.brand) || 'Ad film')}</h2><p class="state">${esc(o.text || 'We can’t say where this order stands just now. Try again soon.')}</p>${o.refund ? refund(o.refund) : ''}${o.stage === 'draft' || o.stage === 'needs_brief' ? '<p><a href="/buy#film">Go to your brief</a></p>' : ''}<div class="films"></div><p class="small">Order ${esc(o.id)}</p>`;
+          if (o.stage === 'delivered') await films(id, el);
+        } catch (e) { if (session) el.innerHTML = `<p class="err" role="alert">${esc(e.message)}</p>`; }
+      }
+      // The links last ten minutes, so they are asked for when the page opens and again when one has run out.
+      async function films(id, el) {
+        const box = el.querySelector('.films'); box.textContent = 'Getting your film…';
+        try {
+          const l = await mine(`/films/${encodeURIComponent(id)}/links`, {});
+          box.innerHTML = l.files.map(filmHtml).join('');
+          const again = () => { box.innerHTML = '<p><button class="go" type="button">Show my film again</button></p>'; box.querySelector('button').onclick = () => films(id, el); };
+          // Not while it is playing: what has loaded carries on.
+          const end = () => { if ([...box.querySelectorAll('video')].some((v) => !v.paused && !v.ended)) setTimeout(end, 15e3); else again(); };
+          setTimeout(end, Math.max(30e3, Date.parse(l.expiresAt) - Date.now() - 15e3));
+        } catch (e) { box.innerHTML = `<p class="err" role="alert">${esc(e.message)}</p>`; }
+      }
+      async function show() {
+        const on = !!session; $('signin').hidden = on; $('orders').hidden = !on; $('out').hidden = !on;
+        $('who').textContent = on ? session.identityKey.slice(0, 8) + '…' + session.identityKey.slice(-4) : '';
+        const box = $('orders'); box.innerHTML = ''; if (!on) return;
+        box.innerHTML = '<p>Finding your orders…</p>';
+        try {
+          const { campaigns } = await mine('/campaigns'), ids = (campaigns || []).filter((c) => c.filmId).map((c) => c.filmId);
+          box.innerHTML = ids.length ? '' : '<p class="state">This wallet has no ad film orders. If you ordered with another wallet, sign out and use that one.</p>';
+          await Promise.all(ids.map((id) => { const el = document.createElement('article'); el.innerHTML = '<p>Loading…</p>'; box.append(el); return order(id, el); }));
+        } catch (e) { if (session) box.innerHTML = `<p class="err" role="alert">${esc(e.message)}</p>`; }
+      }
+      if (window.bWalletXConnect && window.bWalletXConnect.bindPrewarm) window.bWalletXConnect.bindPrewarm($('connect'));
+      show();
+    </script>
+  </body>
+</html>
