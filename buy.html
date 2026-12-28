@@ -99,7 +99,7 @@
     </header>
     <main>
       <h1>Buy a bAd</h1>
-      <p>Square ads on bChatX and the sites in its network. Write a short brief, get three AI drafts, pick one and polish it.</p>
+      <p>Square ads on bChatX and the sites in its network. Write a short brief, get three AI drafts, pick one and polish it. Drafts are free to make; if you book one, its price below is added to your slot.</p>
 
       <section class="step">
         <h2><span>1</span>Prices <em class="tag" id="draftTag" hidden>Draft prices</em></h2>
@@ -417,7 +417,9 @@
           const b = brief();
           $('sumArt').innerHTML = `<img src="${v.stillUrl}" alt="Your ad" />`;
           const pr = PRICES.find((x) => x.product === b.product);
-          const rows = [['Slot', pr ? pr.label || NAMES[b.product] : NAMES[b.product]], ...(b.product === 'cpm' ? [['Budget', b.budget ? usd(b.budget) : '—']] : []), ...(b.startAt ? [['Starts', b.startAt]] : []), ['Where', b.sites === 'network' ? 'The whole network' : b.sites.join(', ') || 'No sites listed'], ['Rating', RATES[b.rating]], ['Link', b.link], ['Headline', b.headline], ['Ad', `${slotName(p)}, v${state.view[p] + 1} · still ${kb(v.still.size)}${v.loop ? `, loop ${kb(v.loop.size)}` : ''}`]];
+          // Drafts we make are a paid extra (campaignBody aiMade); a bGamesX card isn't. Said before saving, not only in the total.
+          const ai = p !== 3 ? PRICES.find((x) => x.product === 'ai_bad') : null;
+          const rows = [['Slot', pr ? pr.label || NAMES[b.product] : NAMES[b.product]], ...(b.product === 'cpm' ? [['Budget', b.budget ? usd(b.budget) : '—']] : []), ...(ai && ai.priceUsd > 0 ? [['AI-made ad', `${usd(ai.priceUsd)}, added to the total`]] : []), ...(b.startAt ? [['Starts', b.startAt]] : []), ['Where', b.sites === 'network' ? 'The whole network' : b.sites.join(', ') || 'No sites listed'], ['Rating', RATES[b.rating]], ['Link', b.link], ['Headline', b.headline], ['Ad', `${slotName(p)}, v${state.view[p] + 1} · still ${kb(v.still.size)}${v.loop ? `, loop ${kb(v.loop.size)}` : ''}`]];
           $('sumList').innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${esc(val || '—')}</dd>`).join('');
         }
         $('saveC').disabled = !v || saving || !b0().product;
