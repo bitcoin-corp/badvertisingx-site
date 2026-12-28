@@ -621,7 +621,7 @@
           const q = quote;
           let r;
           try {
-            r = await wallet.createAction({ description: `bAds campaign ${saved.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds' })), options: { randomizeOutputs: false } });
+            r = await wallet.createAction({ description: `bAds campaign ${saved.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds payment' })), options: { randomizeOutputs: false } });
           } catch (e) {
             // No answer in time (the phone link or the bWalletX frame): the wallet may still have paid. Never say "nothing was sent".
             if (e && (e.code === 'NO_ANSWER_MAYBE_SENT' || e.maybeSent || /timed out/i.test(e.message || ''))) throw new Error('No answer from bWalletX. It may still have paid: check bWalletX before you press Pay again.');
@@ -852,7 +852,7 @@
           const order = { identityKey: session.identityKey, campaignId: film.campaignId, filmId: film.id, quoteId: q.quoteId };
           let r;
           try {
-            r = await wallet.createAction({ description: `bAd film ${film.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds' })), options: { randomizeOutputs: false } });
+            r = await wallet.createAction({ description: `bAd film ${film.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds payment' })), options: { randomizeOutputs: false } });
           } catch (e) {
             if (e && (e.code === 'NO_ANSWER_MAYBE_SENT' || e.maybeSent || /timed out/i.test(e.message || ''))) throw new Error('No answer from bWalletX. It may still have paid: check bWalletX before you press Pay again.');
             throw new Error('Payment cancelled in your wallet. Nothing was sent.');
