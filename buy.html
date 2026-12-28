@@ -598,8 +598,6 @@
       const apay = payStore('bads-ad-pay-v1'), fpay = payStore('bads-film-pay-v1');
       // Refused, and it took no money: forget it, so this browser can order again.
       const NOT_TAKEN = ['refused', 'non_final', 'bad_beef', 'bad_tx', 'txid_mismatch'];
-      // It won't pay for this order, but the money may have gone: kept, with its id shown, until the buyer clears it.
-      const NEEDS_US = ['expired', 'short_late', 'replay', 'quote_paid', 'wrong_amount', 'no_quote'];
       // The wallet returns Atomic BEEF: four marker bytes, then the transaction id, back to front.
       const payId = (p) => p.txid || (/^01010101/.test(p.beefHex || '') ? p.beefHex.slice(8, 72).match(/../g).reverse().join('') : '');
       // Send a payment to its own order, never the page's current one. Sending the same one twice is safe.
@@ -611,17 +609,21 @@
             store.clear(p.identityKey); return res;
           } catch (e) {
             if (e.status === 409 && e.code === 'not_seen' && i < 5) { await wait(1500 * 2 ** i); continue; }
+            e.payment = p;
             if (e.code === 'order_closed' || NOT_TAKEN.includes(e.code)) store.clear(p.identityKey);
             throw e;
           }
         }
       }
-      // What to say when paying or checking failed.
+      // What to say when paying or checking failed. The id is always shown: it is what Ask b needs. A payment that is still saved can be cleared
+      // when the answer won't change, or when it has waited an hour, so it can't stop this browser from ordering again.
       function payFailed(els, store, e, redraw) {
-        const p = store.get(), text = e && e.status && e.message ? e.message : say(e);
+        const p = store.get(), sent = p || e.payment, text = e && e.status && e.message ? e.message : say(e), id = sent ? ` Payment id: ${payId(sent) || 'see bWalletX'}.` : '';
+        const final = p && e.status >= 400 && e.status < 500 && ![401, 429].includes(e.status) && e.code !== 'not_seen';
+        const old = p && !(Date.now() - p.at < 3600e3);
         for (const el of els) {
-          el.textContent = !p ? say(e) : NEEDS_US.includes(e.code) ? `${text} Payment id: ${payId(p) || 'see bWalletX'}. ` : `Your payment was sent but is not confirmed yet (${text}). Press the button again to re-check. You will not be charged twice.`;
-          if (!p || !NEEDS_US.includes(e.code)) continue;
+          el.textContent = !p ? (sent ? text + id : say(e)) : final ? `${text}${id} ` : `Your payment was sent but is not confirmed yet (${text}). Press the button again to re-check. You will not be charged twice.${id} ${old ? 'Check bWalletX first: if the payment isn’t there, you can clear it. ' : ''}`;
+          if (!final && !old) continue;
           const b = document.createElement('button'); b.type = 'button'; b.className = 'ln'; b.textContent = 'I’ve kept the id. Clear this payment';
           b.onclick = () => { store.clear(p.identityKey); for (const x of els) x.textContent = ''; redraw(); };
           el.append(b);
@@ -668,7 +670,7 @@
           if (!wallet) { const m = window.bWalletXConnect.pairingModal(); try { wallet = (await window.bWalletXConnect.connectBwalletX({ pairing: m })).wallet; } finally { try { m.close(); } catch {} } }
           // Never a second payment while one for this account is still unconfirmed (it may be in another tab).
           if (apay.get()) throw new Error('A payment is still waiting to be confirmed.');
-          const q = quote, order = { identityKey: session.identityKey, campaignId: saved.id, quoteId: q.quoteId };
+          const q = quote, order = { identityKey: session.identityKey, campaignId: saved.id, quoteId: q.quoteId, at: Date.now() };
           let r;
           try {
             r = await wallet.createAction({ description: `bAds campaign ${saved.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds payment' })), options: { randomizeOutputs: false } });
@@ -876,7 +878,7 @@
           if (!wallet) { const m = window.bWalletXConnect.pairingModal(); try { wallet = (await window.bWalletXConnect.connectBwalletX({ pairing: m })).wallet; } finally { try { m.close(); } catch {} } }
           // Never a second payment while one for this account is still unconfirmed (it may be in another tab).
           if (fpay.get()) throw new Error('A payment is still waiting to be confirmed. Press the button again to re-check it.');
-          const order = { identityKey: session.identityKey, campaignId: film.campaignId, filmId: film.id, quoteId: q.quoteId };
+          const order = { identityKey: session.identityKey, campaignId: film.campaignId, filmId: film.id, quoteId: q.quoteId, at: Date.now() };
           let r;
           try {
             r = await wallet.createAction({ description: `bAd film ${film.id}`, outputs: q.payTo.map((o) => ({ lockingScript: o.lockingScript, satoshis: o.sats, outputDescription: 'bAds payment' })), options: { randomizeOutputs: false } });
