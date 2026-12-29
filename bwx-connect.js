@@ -22,17 +22,28 @@
   // Brand colour for the button: <span data-bwx-connect data-fg="#5ab8ff" data-on="#000"></span> (default gold).
   slots.forEach((s) => { if (s.dataset.fg) s.style.setProperty('--bwxc-fg', s.dataset.fg); if (s.dataset.on) s.style.setProperty('--bwxc-on', s.dataset.on); if (s.dataset.fg) s.style.setProperty('--bwxc-edge', s.dataset.fg + '73'); });
 
+  // What this browser remembers of the connection: "<identity key> <pairing>". The pairing is '' for a wallet in this
+  // browser; the key is '?' for a phone that hasn't said it yet. (Before 29 Dec 2026: the key alone.)
+  const PAIR = 'bwalletx.connect.pairing.v1', SEEN = 'bwx:seen', DAY = 864e5, SETTLE = 1500;
+  const paired = () => { try { return JSON.parse(localStorage.getItem(PAIR)).c || ''; } catch { return ''; } };
+  const saved = () => { const [k, via = null] = (get() || '').split(' '); return k ? { key: /^0[23][0-9a-f]{64}$/i.test(k) ? k : null, via } : null; };
+  const touch = !!window.matchMedia && matchMedia('(pointer: coarse)').matches;
+
   let key = null, handle = null, busy = false, label = 'Opening your wallet…';
+  let wallet = null, via = null; // via: null when not connected, else as above
+  let bad = ''; // a pairing that was refused here
+  let turn = 0; // goes up whenever the connection changes: an answer to an older question is not used
   const draw = () => slots.forEach((s) => {
     s.innerHTML = '';
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'bwxc' + (key ? ' on' : '');
-    b.innerHTML = key ? `<i></i>${esc(handle || short(key))}` : busy ? esc(label) : 'Connect<span class="w"> bWalletX</span>';
-    b.title = key ? 'Connected to bWalletX. Click to disconnect.' : 'Connect your bWalletX';
+    b.className = 'bwxc' + (via !== null ? ' on' : '');
+    b.innerHTML = via !== null ? `<i></i>${key ? esc(handle || short(key)) : 'Connected'}` : busy ? esc(label) : 'Connect<span class="w"> bWalletX</span>';
+    b.title = via !== null ? 'Connected to bWalletX. Click to disconnect.' : 'Connect your bWalletX';
     b.disabled = busy;
-    b.onclick = key ? disconnect : () => connect(true);
-    if (!key && C.bindPrewarm) C.bindPrewarm(b); // wake a sleeping extension worker before the click
+    // A page's own click() on the button (it wants the wallet) never disconnects a phone that hasn't said its name yet.
+    b.onclick = via === null ? connect : (e) => (key || e.isTrusted ? disconnect() : learn(wallet, via));
+    if (via === null && C.bindPrewarm) C.bindPrewarm(b); // wake a sleeping extension worker before the click
     s.appendChild(b);
   });
   // Public, CORS-open lookup of the $handle (bWalletX paymail) for an identity key.
@@ -44,49 +55,139 @@
     } catch {}
   };
 
-  // interactive: the user clicked (pair by QR if no wallet is in this browser). Otherwise only a wallet already in
-  // this browser is asked, quietly, so the theme comes back after a reload.
-  // given: a wallet already in hand (bWalletX's return to this page on a phone, see bwx-phone.js).
-  async function connect(interactive, given) {
+  function connected(w, v, k = null) {
+    const news = k && (k !== key || w !== wallet);
+    if (k !== key) handle = null;
+    turn++; wallet = w; via = v; key = k;
+    const now = `${k || '?'} ${v}`;
+    if (get() !== now) set(now);
+    draw();
+    if (!news) return;
+    lookup(k);
+    document.dispatchEvent(new CustomEvent('bwalletx:connected', { detail: { identityKey: k } }));
+  }
+  // keep: what is remembered now belongs to a newer connection, made in another tab.
+  function off(keep) {
+    const was = via !== null;
+    turn++; wallet = null; via = null; key = null; handle = null;
+    if (!keep) set(null);
+    draw();
+    if (was) document.dispatchEvent(new CustomEvent('bwalletx:disconnected'));
+  }
+
+  // Ask a wallet for its identity key, without holding up the page. Nothing is shown until it answers, unless the page
+  // says connected already. NO_ANSWER is a phone that is asleep; anything else (refused, unpaired, ANOTHER_WALLET) ends it.
+  let learning = -1; // the turn a question is out for
+  async function learn(w, v, after = 0) {
+    const t = turn;
+    if (learning === t) return;
+    learning = t;
+    try {
+      if (after) await new Promise((r) => setTimeout(r, after));
+      if (t !== turn) return;
+      const { publicKey } = await w.getPublicKey({ identityKey: true });
+      if (t !== turn) return;
+      if (!v) seen();
+      connected(w, v, publicKey);
+    } catch (e) {
+      if (t === turn && (v || via !== null) && !(e && e.code === 'NO_ANSWER')) { bad = v; off(); }
+    } finally {
+      if (learning === t) learning = -1;
+    }
+  }
+  const seen = () => { try { localStorage.setItem(SEEN, Date.now()); } catch {} };
+  const lately = () => { try { return Date.now() - localStorage.getItem(SEEN) < DAY - 36e5; } catch { return false; } };
+
+  // The person clicked. A wallet in this browser connects at once; otherwise a QR (or a link, on a phone) pairs one.
+  async function connect() {
     let modal = null;
-    busy = interactive; label = 'Opening your wallet…'; draw(); // feedback at once, before any await
+    const before = get();
+    turn++; busy = true; label = 'Opening your wallet…'; draw(); // feedback at once, before any await
     const onStatus = (st) => { const t = st === 'pairing' ? 'Scan the QR…' : st === 'finding' ? 'Opening your wallet…' : 'Approve in bWalletX…'; if (busy && t !== label) { label = t; draw(); } };
     try {
-      let wallet;
-      if (given) {
-        wallet = given;
-      } else if (interactive) {
-        modal = C.pairingModal({ title: 'Connect bWalletX' });
-        ({ wallet } = await C.connectBwalletX({ pairing: modal, onStatus }));
-      } else {
-        const f = await C.discoverBwalletX(300);
-        if (!f) return;
-        wallet = f.wallet;
-      }
-      const { publicKey } = await wallet.getPublicKey({ identityKey: true });
-      key = publicKey; handle = null; set(key);
-      lookup(key);
-      document.dispatchEvent(new CustomEvent('bwalletx:connected', { detail: { identityKey: key } }));
+      // A phone paired before that never answered: a new link opens bWalletX, the old pairing would only wait for it.
+      const p = paired(), s = saved();
+      if (touch && p && (p === bad || (s && !s.key && s.via === p)) && C.clearPairing) await C.clearPairing();
+      modal = C.pairingModal({ title: 'Connect bWalletX' });
+      const { wallet: w, method } = await C.connectBwalletX({ pairing: modal, onStatus });
+      const v = method === 'pairing' ? paired() : '';
+      if (v && touch) { connected(w, v); learn(w, v, SETTLE); return; } // its bWalletX is behind this page now, and can't answer
+      const { publicKey } = await w.getPublicKey({ identityKey: true });
+      if (!v) seen();
+      connected(w, v, publicKey);
     } catch (e) {
-      if (interactive && e && e.code === 'NOT_FOUND') location.href = 'https://bwalletx.com/get';
-      else if (e && e.code === 'RETURNED_IN_ANOTHER_TAB') { /* bWalletX sent the user back to a new tab: it connects there */ }
-      else if (interactive && !(e && e.name === 'AbortError')) console.warn('bWalletX connect:', e);
+      if (e && e.code === 'NOT_FOUND') location.href = 'https://bwalletx.com/get';
+      else if (e && e.code === 'RETURNED_IN_ANOTHER_TAB') { /* bWalletX opened a new tab, and it is connected there: see below */ }
+      else if (!(e && e.name === 'AbortError')) console.warn('bWalletX connect:', e);
     } finally {
       try { modal && modal.close(); } catch {}
       busy = false; draw();
+      if (via === null && get() && get() !== before) follow(true); // another tab connected meanwhile
     }
   }
-  function disconnect() {
-    try { C.clearPairing && C.clearPairing(); } catch {}
-    // Tell the bWalletX extension this site disconnected, so it stops wearing the site's theme.
-    try { window.postMessage({ type: 'bwallet:disconnect' }, location.origin); } catch {}
-    key = null; handle = null; set(null); draw();
-    document.dispatchEvent(new CustomEvent('bwalletx:disconnected'));
+
+  // Take up the connection this browser remembers. Never opens a sheet or a QR, and never asks what a wallet would show
+  // a prompt for. fresh: it was made a moment ago (in another tab, or bWalletX has just come back here), so say so at once.
+  async function follow(fresh) {
+    const s = saved(), p = paired();
+    if (!s && !(fresh && p)) { if (via !== null) off(); return; }
+    if (s && s.key && via !== null && s.via === via) return connected(wallet, via, s.key);
+    const t = ++turn;
+    if (!s || s.via) {
+      const w = p && C.restorePairing ? await C.restorePairing().catch(() => null) : null;
+      if (t !== turn) return;
+      if (!w) return off();
+      if (s && s.key && s.via === p) return connected(w, p, s.key);
+      if (fresh) connected(w, p);
+      return learn(w, p, fresh ? SETTLE : 0);
+    }
+    const f = await C.discoverBwalletX(300).catch(() => null);
+    if (t !== turn) return;
+    if (f) {
+      const a = await Promise.resolve(f.wallet.isAuthenticated({})).catch(() => null);
+      if (t !== turn || !a || !a.authenticated) return; // locked: asking would open it
+      // bWalletX asks "Reconnect?" when a site it hasn't heard from for a day wants the key: use the one we have.
+      return lately() || !s.key ? learn(f.wallet, '') : connected(f.wallet, '', s.key);
+    }
+    if (s.via === null && p && C.restorePairing) { // remembered before pairings were: it may have been a phone
+      const w = await C.restorePairing().catch(() => null);
+      if (w && t === turn) learn(w, p);
+    }
   }
 
+  function disconnect() {
+    const w = wallet, v = via, s = saved();
+    // Only this pairing: another tab may have made a newer one, and forget() removes whatever is stored.
+    if (v && paired() === v) Promise.resolve(w.forget()).catch(() => { if (paired() === v) C.clearPairing(); });
+    else if (v && w.close) w.close();
+    // Tell the bWalletX extension this site disconnected, so it stops wearing the site's theme.
+    try { window.postMessage({ type: 'bwallet:disconnect' }, location.origin); } catch {}
+    off(!!s && s.via !== v);
+  }
+
+  // Another tab connected, learned the key, or disconnected.
+  addEventListener('storage', (e) => {
+    if (busy || (e.key !== STORE && e.key !== null)) return;
+    const s = saved();
+    if (!s) { if (via !== null) off(); return; } // its pairing may still be stored, while that tab says goodbye to the wallet
+    if (s.via !== via || (s.key && s.key !== key)) follow(true);
+  });
+  // Back on this page, perhaps from bWalletX: a phone that hasn't said its key can answer now.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && via && !key) learn(wallet, via, SETTLE); });
+
   draw();
-  // On a phone, bWalletX returns to this page after Connect with the pairing (bwx-phone.js finishes it).
-  Promise.resolve(window.bwxPhone && window.bwxPhone.returned)
-    .catch(() => null)
-    .then((r) => (r && r.wallet ? connect(false, r.wallet) : get() ? connect(false) : null));
+  (async () => {
+    let fresh = false;
+    // On a phone, bWalletX returns to this page after Connect with the pairing: bwx-phone.js finishes it (and any sign-in
+    // that came with it), and goes back to the page it started on. The tab it left may have finished it already: then null.
+    const ph = window.bwxPhone;
+    if (ph && ph.returning) {
+      busy = true; draw();
+      const r = await Promise.resolve(ph.returned).catch(() => null);
+      busy = false; draw();
+      if (r && r.wallet) { connected(r.wallet, paired()); return learn(r.wallet, via, SETTLE); }
+      fresh = true;
+    }
+    follow(fresh);
+  })();
 })();

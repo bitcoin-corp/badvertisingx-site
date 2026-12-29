@@ -1,6 +1,7 @@
 /* Sign in with bWalletX on the same phone (@bwalletx/connect 0.9.0). Load straight after
    /connect/bwalletx-connect.global.js, before any other script, on every page that signs in and on the root page.
 
+   - bwxPhone.returning: true while bWalletX is bringing the user back to this page (known before `returned` resolves).
    - bwxPhone.returned: bWalletX sends the user back to this origin's ROOT with a #bwx=… fragment (connect strips it
      from the address bar the moment it loads). On that page this finishes the pairing, posts the sign-in bWalletX
      folded into Connect to data-verify (this site's own verify route), then goes back to the page the sign-in
@@ -14,8 +15,9 @@
   if (!C) return;
   const verifyUrl = (document.currentScript && document.currentScript.dataset.verify) || '';
 
+  const returning = !!(C.hasReturnFragment && C.hasReturnFragment());
   const returned = (async () => {
-    if (!C.hasReturnFragment || !C.hasReturnFragment()) return null;
+    if (!returning) return null;
     const r = await C.resumeReturnedPairing().catch(() => null);
     if (!r) return null;
     r.verified = false;
@@ -49,5 +51,5 @@
 
   const anotherTab = (e) => !!e && e.code === 'RETURNED_IN_ANOTHER_TAB';
 
-  window.bwxPhone = { returned, signIn, anotherTab };
+  window.bwxPhone = { returning, returned, signIn, anotherTab };
 })();
